@@ -968,7 +968,7 @@ def create_from_link(body: dict = Body(...)):
         url = f"https://www.youtube.com/watch?v={vid}"
         opts.setdefault("clip_picker", "local")
     else:
-        opts["clip_picker"] = "ai"
+        opts.setdefault("clip_picker", "ai")
     if opts["clip_picker"] != "local":
         _need_ai()
     # even while YouTube is refusing us the video is queued: if it can't be fetched, its row offers the one-click

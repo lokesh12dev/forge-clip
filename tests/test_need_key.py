@@ -38,6 +38,9 @@ check("a playlist explains that a video is needed", r.status_code, 400)
 check("Shorts, replays and embeds resolve to the same video",
       [media.youtube_video_id("https://www.youtube.com/" + p + "/dQw4w9WgXcQ") for p in ("shorts", "live", "embed")],
       ["dQw4w9WgXcQ"] * 3)
+for url in ("https://www.twitch.tv/videos/123456789", "https://kick.com/example/videos/12345678-1234-1234-1234-123456789012"):
+    r = c.post("/api/jobs", json={"url": url, "options": {"clip_picker": "local"}}, headers=H)
+    check("replays can use local clipping without a key", (r.status_code, r.json().get("options", {}).get("clip_picker")), (200, "local"))
 r = c.post("/api/upload/start", json={"name": "a.mp4", "size": 1000, "options": {"clip_picker": "local"}}, headers=H)
 check("a local upload is accepted without an AI key", r.status_code, 200)
 

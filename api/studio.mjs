@@ -1,14 +1,7 @@
-import { createHash, timingSafeEqual } from "node:crypto";
 import { setTimeout as pause } from "node:timers/promises";
 import { Sandbox } from "@vercel/sandbox";
 
-const hash = (value) => createHash("sha256").update(value).digest();
-
-function allowed(header, access) {
-  if (typeof header !== "string" || !header.startsWith("Basic ")) return false;
-  const received = Buffer.from(header.slice(6), "base64");
-  return timingSafeEqual(hash(received), hash("studio:" + access));
-}
+const destinations = { signup: "/signup", login: "/login" };
 
 async function ready(origin) {
   try {
@@ -29,19 +22,14 @@ export default async function handler(request, response) {
     return response.status(405).send("Open Studio in a browser.");
   }
 
-  const access = process.env.FORGECLIP_STUDIO_ACCESS;
-  if (!access) return response.status(503).send("The hosted studio launcher is awaiting configuration.");
-  if (!allowed(request.headers.authorization, access)) {
-    response.setHeader("WWW-Authenticate", 'Basic realm="Forge Clip Studio", charset="UTF-8"');
-    return response.status(401).send("Use your Forge Clip Studio access code.");
-  }
-
   try {
     const sandbox = await Sandbox.get({ name: "forge-clip-studio", resume: true });
     const origin = new URL(sandbox.domain(8765));
     if (origin.protocol !== "https:" || !/^sb-[a-z0-9]+\.vercel\.run$/.test(origin.hostname)) {
       throw new Error("Sandbox returned an unexpected Studio URL");
     }
+    const screen = request.query?.screen;
+    const destination = new URL(Object.hasOwn(destinations, screen) ? destinations[screen] : "/app/videos", origin);
     if (!await ready(origin)) {
       await sandbox.runCommand({
         cmd: "bash",
@@ -50,14 +38,18 @@ export default async function handler(request, response) {
       });
       for (let attempt = 0; attempt < 18; attempt++) {
         await pause(1000);
-        if (await ready(origin)) return response.redirect(303, new URL("/app/videos", origin).href);
+        if (await ready(origin)) return response.redirect(303, destination.href);
       }
       response.setHeader("Retry-After", "5");
       return response.status(503).send("Forge Clip is starting. Refresh in a few seconds.");
     }
-    return response.redirect(303, new URL("/app/videos", origin).href);
+    return response.redirect(303, destination.href);
   } catch (error) {
     console.error("Forge Clip Sandbox startup failed:", error?.name, error?.status);
+    if (error?.status === 402 || error?.status === 429) {
+      response.setHeader("Retry-After", "60");
+      return response.status(503).send("Forge Clip is temporarily at capacity. Try again later.");
+    }
     response.setHeader("Retry-After", "15");
     return response.status(503).send("Vercel could not start Forge Clip. Try again in a moment.");
   }

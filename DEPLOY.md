@@ -4,10 +4,11 @@ Forge Clip runs as three containers on one Linux server: the app, PostgreSQL, an
 
 ## Vercel and the clipping studio
 
-The Vercel project opens Forge Clip at `/app` and serves the public overview at `/about`. The web app and FFmpeg
-run together inside a persistent Vercel Sandbox named `forge-clip-studio`. The launcher uses the project's
-`FORGECLIP_STUDIO_ACCESS` secret to check access before waking the sandbox. The launcher username is `studio`.
-Forge Clip itself uses its normal account sign-in. Uploads, playback, and downloads go directly to the sandbox.
+The Vercel project opens Forge Clip at `/app`, offers free account creation at `/signup`, and serves the public
+overview at `/about`. The web app and FFmpeg run together inside a persistent Vercel Sandbox named
+`forge-clip-studio`. Forge Clip accounts keep each person's videos and clips private. Uploads, playback and
+downloads go directly to the sandbox. The hosted studio has no paid tiers, and local video clipping needs no AI key.
+Optional AI and social integrations use the relevant provider's credentials and limits.
 
 For a new Sandbox, expose port 8765 and clone this repo into `$HOME/forgeclip-app`. Create the app's `.venv`
 with Python 3.11, install `requirements.txt`, and install FFmpeg with libass and the Noto fonts. Place Deno

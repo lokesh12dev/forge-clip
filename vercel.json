@@ -10,6 +10,8 @@
   },
   "rewrites": [
     { "source": "/", "destination": "/api/studio" },
+    { "source": "/signup", "destination": "/api/studio?screen=signup" },
+    { "source": "/login", "destination": "/api/studio?screen=login" },
     { "source": "/app", "destination": "/api/studio" },
     { "source": "/app/:path*", "destination": "/api/studio" }
   ],

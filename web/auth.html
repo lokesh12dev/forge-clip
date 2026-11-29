@@ -129,9 +129,9 @@ const $ = id => document.getElementById(id), up = location.pathname === "/signup
 const next = new URLSearchParams(location.search).get("next");
 const dest = next && /^\/(?![\/\\])[^\\\t\r\n]*$/.test(next) ? next : "/app";
 document.title = up ? "Create your Forge Clip account" : "Sign in to Forge Clip";
-$("h").textContent = up ? "Create your account" : "Welcome back";
-$("p").textContent = up ? "Start clipping in a couple of minutes." : "Sign in to get back to your clips.";
-$("go").textContent = up ? "Create account" : "Sign in";
+$("h").textContent = up ? "Create your free account" : "Welcome back";
+$("p").textContent = up ? "Make, edit and download clips for free." : "Sign in to get back to your clips.";
+$("go").textContent = up ? "Create free account" : "Sign in";
 $("gtext").textContent = up ? "Sign up with Google" : "Sign in with Google";
 $("namebox").hidden = !up; $("pwhint").hidden = !up; $("forgot").hidden = up;
 $("password").autocomplete = up ? "new-password" : "current-password";
@@ -143,7 +143,7 @@ $("pwshow").addEventListener("click", () => {
   $("pwshow").setAttribute("aria-label", on ? "Hide password" : "Show password");
   p.focus();
 });
-$("swap").innerHTML = up ? 'Already have an account? <a href="/login">Sign in</a>' : 'New to Forge Clip? <a href="/signup">Create an account</a>';
+$("swap").innerHTML = up ? 'Already have an account? <a href="/login">Sign in</a>' : 'New to Forge Clip? <a href="/signup">Create a free account</a>';
 $("google").href = "/auth/google/start?next=" + encodeURIComponent(dest);
 const fail = m => { $("err").textContent = m; $("err").classList.add("on"); };
 const qs = new URLSearchParams(location.search);
