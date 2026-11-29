@@ -1,2 +1,2 @@
 # forge-clip
-An open-source OpusClip alternative
+AI clipping for long videos and live streams. Self-hosted, bring your own AI key.
