@@ -6,6 +6,7 @@ itself (also in the places installers put them before Windows has told running p
 and when they really are missing says so in plain words, before any video is started."""
 import os
 import shutil
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -13,8 +14,12 @@ from pathlib import Path
 NEEDED = ("ffmpeg", "ffprobe")
 HELP = ("Forge Clip needs ffmpeg to work on video, and it isn't installed on this computer yet. "
         + ("Open a terminal and run:  winget install Gyan.FFmpeg" if sys.platform == "win32" else
-           "Run:  brew install ffmpeg" if sys.platform == "darwin" else "Run:  sudo apt install ffmpeg")
+           "Run:  brew install ffmpeg-full" if sys.platform == "darwin" else "Run:  sudo apt install ffmpeg")
         + "  Then close Forge Clip and start it again.")
+CAPTION_HELP = ("FFmpeg cannot draw captions because its build is missing libass. "
+                + ("Run brew install ffmpeg-full." if sys.platform == "darwin" else
+                   "Install an FFmpeg build that includes libass.")
+                + " Then restart Forge Clip and try again.")
 _seen = {"at": 0.0, "missing": list(NEEDED)}
 
 
@@ -41,8 +46,26 @@ def _places() -> list:
         if env("USERPROFILE"):
             out += [Path(env("USERPROFILE")) / "scoop" / "shims", Path(env("USERPROFILE")) / "ffmpeg" / "bin"]
     else:
-        out += [Path("/opt/homebrew/bin"), Path("/usr/local/bin"), Path("/usr/bin"), Path("/snap/bin")]
+        # ffmpeg-full is the Homebrew build that has libass (the caption filter); it is keg-only, so it is
+        # never on the PATH by itself.
+        out += [Path("/opt/homebrew/opt/ffmpeg-full/bin"), Path("/usr/local/opt/ffmpeg-full/bin"),
+                Path("/opt/homebrew/bin"), Path("/usr/local/bin"), Path("/usr/bin"), Path("/snap/bin")]
     return out
+
+
+def captions_ready(exe) -> bool:
+    """Whether this ffmpeg can draw the clips' captions: it needs the "ass" filter, which Homebrew's plain
+    ffmpeg build does not have (ffmpeg-full does). A build without it fails at the last step of every clip."""
+    try:
+        p = subprocess.run([str(exe), "-hide_banner", "-filters"], capture_output=True, text=True,
+                           timeout=15, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    except (OSError, subprocess.SubprocessError):
+        return False
+    for line in p.stdout.splitlines():
+        parts = line.split()
+        if len(parts) >= 2 and parts[1] == "ass":
+            return True
+    return False
 
 
 def setup() -> list:
@@ -65,6 +88,19 @@ def setup() -> list:
                 pass
         if not shutil.which(name):
             missing.append(name)
+    # A build without libass looks fine until the last step of a clip, where ffmpeg says "No such filter: 'ass'".
+    # When a fuller build is installed (Homebrew's ffmpeg-full), use it instead of the one that cannot caption.
+    if not missing and not preferred:
+        found = shutil.which("ffmpeg")
+        if found and not captions_ready(found):
+            for d in _places():
+                try:
+                    candidate = d / ("ffmpeg" + exe)
+                    if candidate.is_file() and captions_ready(candidate):
+                        os.environ["PATH"] = str(d) + os.pathsep + os.environ.get("PATH", "")
+                        break
+                except OSError:
+                    pass
     _seen.update(at=time.time(), missing=missing)
     return missing
 

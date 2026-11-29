@@ -955,11 +955,22 @@ def _need_ai():
 def create_from_link(body: dict = Body(...)):
     _need_verified()
     _quota()
-    _need_ai()                                   # no working AI key, no clipping
     _throttle("newjob:" + ctx.uid(), 30, 600)
     url = str(body.get("url", "")).strip()[:500]
     if not media.site_allowed(url):
         raise HTTPException(400, "Paste a full link to a YouTube, Twitch or Kick video.")
+    opts = dict(body["options"]) if isinstance(body.get("options"), dict) else {}
+    seen = media._PREVIEWS.get(url)
+    if media.is_youtube(url):
+        vid = media.youtube_video_id(url)
+        if not vid:
+            raise HTTPException(400, "Paste the full link to one YouTube video, Short or stream replay.")
+        url = f"https://www.youtube.com/watch?v={vid}"
+        opts.setdefault("clip_picker", "local")
+    else:
+        opts["clip_picker"] = "ai"
+    if opts["clip_picker"] != "local":
+        _need_ai()
     # even while YouTube is refusing us the video is queued: if it can't be fetched, its row offers the one-click
     # download and upload instead of an error
     creator = str(body.get("creator") or "") or None
@@ -968,22 +979,13 @@ def create_from_link(body: dict = Body(...)):
     try:
         with _create_lock:
             _job_slots()
-            job = jobs.create({"type": "url", "url": url, "name": url}, body.get("options") or {}, creator=creator)
+            job = jobs.create({"type": "url", "url": url, "name": url}, opts, enqueue=False, creator=creator)
     except (ValueError, TypeError) as e:
         raise HTTPException(400, str(e) if isinstance(e, ValueError) else "Those options aren't valid.")
-    seen = media._PREVIEWS.get(url)  # already looked up while the user was typing: show it straight away
-    if seen:
+    seen = seen or media._PREVIEWS.get(url)
+    if seen:  # already looked up while the user was typing: show it straight away
         job.update(title=seen["title"], uploader=seen["uploader"], duration=seen["duration"])
-        jobs.save(job)
-        uid, jid = ctx.uid(), job["id"]
-
-        def thumb():                 # its picture is fetched after answering, so the page gets its card at once
-            with ctx.as_user(uid):
-                j = jobs.get(jid)
-                if j and media.save_thumb(jobs.job_dir(jid), url=url):
-                    j["thumb"] = True
-                    jobs.save(j)
-        threading.Thread(target=thumb, daemon=True).start()
+    jobs.enqueue(job)
     return jobs.public(job)
 
 
@@ -1001,7 +1003,6 @@ def _upload_name(raw) -> tuple:
 @app.post("/api/upload")
 def create_from_file(file: UploadFile = File(...), options: str = Form("{}"), creator: str = Form("")):
     _need_verified()
-    _need_ai()
     _job_slots()
     name, ext = _upload_name(file.filename)
     if ext not in VIDEO_TYPES:
@@ -1013,6 +1014,8 @@ def create_from_file(file: UploadFile = File(...), options: str = Form("{}"), cr
         opts = opts if isinstance(opts, dict) else {}
     except ValueError:
         opts = {}
+    if opts.get("clip_picker") != "local":
+        _need_ai()
     updir = config.TMP_DIR / "uploads"
     updir.mkdir(exist_ok=True)
     tmp = updir / f"{os.urandom(8).hex()}{ext}"
@@ -1104,7 +1107,9 @@ def upload_start(body: dict = Body(...)):
     _need_verified()
     _job_slots()
     _quota()
-    _need_ai()                                   # no working AI key, no clipping
+    opts = body.get("options") if isinstance(body.get("options"), dict) else {}
+    if opts.get("clip_picker") != "local":
+        _need_ai()
     _throttle("upstart:" + ctx.uid(), 30, 600)
     name, ext = _upload_name(body.get("name"))
     if ext not in VIDEO_TYPES:
@@ -1119,7 +1124,6 @@ def upload_start(body: dict = Body(...)):
     creator = str(body.get("creator") or "")
     if creator and not creators.get(creator):
         raise HTTPException(404, "No such streamer")
-    opts = body.get("options") if isinstance(body.get("options"), dict) else {}
     try:
         jobs.clean_options(opts)                 # refused now rather than after the whole file has been sent
     except (ValueError, TypeError):
@@ -1247,7 +1251,8 @@ def clip_anyway(jid: str):
     if (job.get("source") or {}).get("type") != "url" and not jobs._source_files(job):
         raise HTTPException(400, "The original upload is no longer on our server. Upload the video again to clip it.")
     _job_slots()
-    _need_ai()
+    if job["options"].get("clip_picker") != "local":
+        _need_ai()
     job["options"]["force"] = True
     job.update(status="queued", stage="Waiting to look again", progress=0.0, error=None)
     jobs.enqueue(job)
@@ -1258,16 +1263,54 @@ def clip_anyway(jid: str):
 @app.post("/api/jobs/{jid}/clips/{cid}/render")
 def rerender(jid: str, cid: str, body: dict = Body(...)):
     job = _job_or_404(jid)
-    clip = next((c for c in job["clips"] if c["id"] == cid), None)
-    if not clip:
-        raise HTTPException(404, "No such clip")
-    if job["status"] in ("queued", "running") or clip.get("status") in ("queued", "rendering"):
-        raise HTTPException(409, "This clip is still being made. Try again when it has finished.")
-    _throttle("render:" + ctx.uid(), 20, 600, "That's a lot of re-makes in a short time. Wait a few minutes.")
-    try:
-        jobs.request_render(jid, cid, body)
-    except (ValueError, TypeError) as e:
-        raise HTTPException(400, str(e))
+    with _create_lock:
+        clip = next((c for c in job["clips"] if c["id"] == cid), None)
+        if not clip:
+            raise HTTPException(404, "No such clip")
+        if job["status"] in ("queued", "running") or clip.get("status") in ("queued", "rendering"):
+            raise HTTPException(409, "This clip is still being made. Try again when it has finished.")
+        _throttle("render:" + ctx.uid(), 20, 600, "That's a lot of re-makes in a short time. Wait a few minutes.")
+        try:
+            jobs.request_render(jid, cid, body)
+        except (ValueError, TypeError) as e:
+            raise HTTPException(400, str(e))
+    return jobs.public(job)
+
+
+@app.post("/api/jobs/{jid}/retry")
+def retry_video(jid: str):
+    _need_verified()
+    job = _job_or_404(jid)
+    with _create_lock:
+        if job["kind"] == "live" or job["status"] in ("queued", "running", "live"):
+            raise HTTPException(409, "This video can't be restarted while it's being worked on.")
+        _throttle("retry-video:" + ctx.uid(), 10, 600)
+        failed = [clip for clip in job["clips"] if clip["status"] == "error"]
+        if failed:
+            started = 0
+            for clip in failed:
+                try:
+                    jobs.request_render(jid, clip["id"], {})
+                    started += 1
+                except (ValueError, TypeError) as e:
+                    clip["error"] = str(e)
+            jobs.save(job)
+            if not started:
+                raise HTTPException(400, failed[0]["error"])
+        elif job["status"] == "error" and not any(c["status"] != "dropped" for c in job["clips"]):
+            _job_slots()
+            if job["source"]["type"] == "url" and media.is_youtube(job["source"]["url"]):
+                if not media.youtube_video_id(job["source"]["url"]):
+                    raise HTTPException(400, "This link is incomplete. Paste the full YouTube video link above.")
+                job["options"].setdefault("clip_picker", "local")
+            if job["options"].get("clip_picker") != "local":
+                _need_ai()
+            if job["source"]["type"] == "file" and not jobs._source_files(job):
+                raise HTTPException(400, "The original video file is missing. Upload it again to make clips.")
+            job.update(status="queued", stage="Waiting to start again", progress=0, error=None, cancel_asked=False)
+            jobs.enqueue(job)
+        else:
+            raise HTTPException(409, "There are no failed clips to try again.")
     return jobs.public(job)
 
 

@@ -461,6 +461,73 @@ def find_clips(words, db, duration, title="", uploader="", max_clips=6, min_len=
     return clips, {"model": used_model, "tokens": tokens, "note": note}
 
 
+def local_clips(words, db, duration, title, count, min_len, max_len, game=None, focus="", replay=(), offset=0):
+    """Pick complete passages using speech, changes in audio, and replay data when YouTube provides it."""
+    from bisect import bisect_left
+
+    if duration < 3 or count < 1:
+        return []
+    minimum = min(float(min_len), duration)
+    target = min(float(max_len), duration, max(minimum, 28.0))
+    z = loud_zscore(db)
+    lines = make_lines(words, z)
+    ends = [line["e"] for line in lines]
+    preferred = set(re.findall(r"\w{4,}", focus.casefold()))
+    candidates = []
+
+    def add(start, end, phrase="", passage="", complete=False):
+        if end - start < minimum - 0.25:
+            return
+        audio = z[int(start): math.ceil(end)]
+        energy = min(2.0, float(np.percentile(audio, 85))) if len(audio) else 0
+        replay_score = sum(max(0, min(end + offset, r["end_time"]) - max(start + offset, r["start_time"]))
+                           * r["value"] for r in replay) / (end - start)
+        terms = set(re.findall(r"\w{4,}", passage.casefold()))
+        reaction = bool(re.search(r"\b(wait|wow|actually|finally|unbelievable|why|how)\b|[!?]", passage, re.I))
+        rank = (4 * replay_score + 0.45 * energy + 1.4 * bool(phrase) + 0.7 * complete
+                + 0.4 * reaction + 0.6 * min(3, len(terms & preferred)) - 0.02 * abs(end - start - target))
+        candidates.append((rank, start, end, phrase, passage))
+
+    for i, line in enumerate(lines):
+        start = max(0.0, line["s"] - 0.18)
+        if duration - start < minimum:
+            break
+        j = max(i, bisect_left(ends, start + target - 3))
+        if j >= len(lines):
+            j = len(lines) - 1
+        if ends[j] + 0.18 > start + max_len:
+            j = bisect_left(ends, start + max_len - 0.18) - 1
+        if j < i:
+            continue
+        end = min(duration, ends[j] + 0.18)
+        if end - start < minimum:
+            end = start + minimum
+        passage = " ".join(l["text"] for l in lines[i:j + 1])
+        add(start, end, line["text"], passage, lines[j]["text"].endswith((".", "!", "?")))
+
+    # Videos with little or no speech still have moments to cut. Sample across their length and rank by activity.
+    if len(lines) < 3 or not candidates:
+        step = max(2, int(target / 3))
+        for start in sorted({*range(0, int(duration - target) + 1, step), duration - target}):
+            add(start, start + target)
+
+    clips = []
+    for rank, start, end, phrase, passage in sorted(candidates, key=lambda c: (-c[0], c[1])):
+        if any(min(end, c["end"]) - max(start, c["start"]) > 0.12 * min(end - start, c["end"] - c["start"])
+               for c in clips):
+            continue
+        label = phrase or title or "Video highlight"
+        hook = label if len(label) <= 60 else label[:57].rsplit(" ", 1)[0] + "…"
+        clip = _tidy({"title": label, "hook": hook, "description": passage or title,
+                      "score": max(35, min(95, round(50 + 8 * rank))),
+                      "reason": "Selected from speech and audio activity on this computer."},
+                     round(start, 2), round(end, 2), game)
+        clips.append(dict(clip, picked_locally=True))
+        if len(clips) == count:
+            break
+    return sorted(clips, key=lambda c: c["start"])
+
+
 def find_live_clips(words, z, now, chat=None, title="", uploader="", min_len=15, max_len=60, existing=(), game=None):
     """One live check over the recent transcript. Returns (clips, tokens_used)."""
     lines = make_lines(words, z, chat)

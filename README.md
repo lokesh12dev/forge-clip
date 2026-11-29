@@ -3,7 +3,7 @@
 # Forge Clip
 
 <p align="center"><strong>Turn long videos and live streams into captioned vertical clips.</strong><br>
-Free and open source. Run it on your own computer or server, with your own AI key.</p>
+Free and open source. Clip YouTube videos and uploads on your own machine. Connect an AI service for live clipping and translation.</p>
 
 <p align="center">
   <a href="https://lokesh12dev.github.io/forge-clip/"><strong>Live website</strong></a> ·
@@ -40,11 +40,12 @@ cuts them to 9:16, adds word-by-word captions and a hook, and can post clips to 
 - **No sign-in on your own computer.** It opens straight into the dashboard. On a shared server, switch accounts on
   (`PEAKCUT_ACCOUNTS=1`) for email or Google sign-in and an admin dashboard.
 - **Your own AI.** Gemini, OpenAI, Grok, Groq, OpenRouter, Claude, a local model through Ollama, or anything that
-  speaks the OpenAI chat format. A working AI key is needed: without one, no clips are made.
+  speaks the OpenAI chat format. Paste a public YouTube video, Short or replay to start clipping locally for free.
+  Uploads can also run locally. Choose Connected AI in Options for AI highlights and translated captions.
 
 ## Quick start
 
-You need Python 3.10 or newer and `ffmpeg`. On Windows: `winget install Gyan.FFmpeg`. On a Mac: `brew install ffmpeg`.
+You need Python 3.10 or newer and `ffmpeg`. On Windows: `winget install Gyan.FFmpeg`. On a Mac: `brew install ffmpeg-full` (Homebrew's plain `ffmpeg` is built without the caption library, so clips would fail at the last step).
 On Linux: `sudo apt install ffmpeg`. Forge Clip finds it by itself and tells you in the dashboard if it is missing.
 
 Put Forge Clip in a short folder that stays put: `C:\forge-clip` on Windows, `~/forge-clip` on a Mac or Linux. Not inside a
@@ -84,12 +85,12 @@ python -m studio.server
 
 The first start downloads the speech model by itself (about 480 MB, once).
 
-Open http://127.0.0.1:8765. There is no sign-in: it opens straight into the dashboard. Open the **AI** page (the AI card at the bottom of the sidebar), choose
-your AI service, paste your key and press **Save and test** (see [Choose your AI](#choose-your-ai)).
+Open http://127.0.0.1:8765 and paste a YouTube video link to start. Finished clips appear in **All videos**.
+If YouTube won't provide the video, you can upload the original file from the same page.
 
 ## Choose your AI
 
-Forge Clip needs a chat model that can return JSON. The easy way is in the dashboard: the **AI** page. Pick the
+To use the Connected AI picker, caption translation or live recording, set up a chat model that can return JSON on the **AI** page. Pick the
 service, paste your key, press **Find models** to choose from the service's own list, then **Save and test**. The
 key is kept in the data folder on your machine and is never shown again.
 

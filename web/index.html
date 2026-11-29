@@ -300,6 +300,7 @@ label.ck input{accent-color:var(--brand);margin:0}
 .composer-input:focus-within>svg{color:var(--brand)}
 .composer-input input,.composer-input input:focus{height:60px;border:0;background:transparent;padding:0 18px 0 48px;font-size:16px;border-radius:var(--r-lg) var(--r-lg) 0 0}
 .composer-bar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:2px 10px 10px 12px}
+.composer #link-help{margin:0;padding:0 14px 10px}
 .chip{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 12px;border-radius:999px;border:0;background:var(--muted);color:var(--dim);font-weight:500;font-size:13px;cursor:pointer;white-space:nowrap;transition:background-color .15s ease,color .15s ease}
 .composer.compact .chip{background:#fff}
 .chip svg{width:16px;height:16px}
@@ -608,6 +609,12 @@ a.ai-link{text-decoration:none}
 .badge.l{left:10px}.badge.r{right:10px}
 .badge.s-hi{background:var(--brand);color:var(--brand-ink)}.badge.s-mid{background:#FFE3CC;color:var(--brand-ink)}
 .making{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:14px;color:var(--dim);font-size:13px;font-weight:500;background:linear-gradient(110deg,#F4EFEE 30%,#FBF8F7 50%,#F4EFEE 70%);background-size:220% 100%;animation:shim 1.6s linear infinite}
+.making.failed{animation:none;color:var(--bad);background:var(--bad-soft)}
+.clip .shot.failed-shot{aspect-ratio:auto;min-height:112px;background:var(--bad-soft)}
+.clip:has(.failed-shot){align-self:start}
+.clip .failed-shot .making{padding:42px 12px 12px}
+.clip .failed-shot .badge{pointer-events:none}
+.ce2-vid .err.clip-failed{align-content:center;gap:12px;margin:0;padding:20px;text-align:center;overflow:auto}
 @keyframes shim{to{background-position:-220% 0}}
 .clip-body{padding:12px;display:flex;flex-direction:column;gap:5px;flex:1}
 .hook{font-weight:600;font-size:13px;color:var(--brand-ink)}
@@ -2871,11 +2878,11 @@ function drawShell() {  const nav = (v, icon, label, extra = "") => `<button cla
   const upBar = done && done.version !== doneSeen ? `<div class="vb ok" role="status">${ic("check")}<span><b>Forge Clip is updated</b> to the latest version (${esc(done.version)}).</span><button class="btn sm primary" data-act="updseen">Got it</button></div>`
     : up && !upd?.doing && up.latest !== upSeen ? `<div class="vb" role="status">${ic("up")}<span>${up.restart ? "<b>The new version is downloaded.</b> Close Forge Clip and start it again to use it." : `A new version of Forge Clip is out${up.behind ? `: <b>${up.behind} update${up.behind === 1 ? "" : "s"}</b> since yours` : ""}.`}</span>
     ${upd?.can ? `<button class="btn sm primary" data-act="updnow">Update now</button><button class="btn sm" data-act="updhow">What's new</button>` : `<button class="btn sm primary" data-act="updhow">${up.restart ? "What's new" : "How to update"}</button>`}<button class="btn sm ghost" data-act="updlater" aria-label="Hide until the next version">Later</button></div>` : "";
-  const toolBar = S.status.no_ffmpeg ? `<div class="vb" role="alert">${ic("warn")}<span><b>Forge Clip can't make clips yet: ffmpeg isn't installed on this computer.</b> Open a terminal, run <code>winget install Gyan.FFmpeg</code> (Mac: <code>brew install ffmpeg</code>, Linux: <code>sudo apt install ffmpeg</code>), then close Forge Clip and start it again.</span></div>` : "";
-  const aiBar = !toolBar && S.status.ai?.problem && me?.is_admin && S.view !== "usage" ? `<div class="vb" role="status">${ic("warn")}<span><b>The AI isn't answering.</b> ${esc(S.status.ai.problem)} Forge Clip can't pick clips until this is fixed.</span><button class="btn sm primary" data-act="go" data-v="usage">Open AI</button></div>` : "";
+  const toolBar = S.status.no_ffmpeg ? `<div class="vb" role="alert">${ic("warn")}<span><b>Forge Clip needs FFmpeg to make clips.</b> Open a terminal, run <code>winget install Gyan.FFmpeg</code> (Mac: <code>brew install ffmpeg-full</code>, Linux: <code>sudo apt install ffmpeg</code>), then restart Forge Clip.</span></div>` : "";
+  const aiBar = !toolBar && S.status.ai?.problem && me?.is_admin && S.view !== "usage" && c ? `<div class="vb" role="status">${ic("warn")}<span><b>The connected AI isn't answering.</b> ${esc(S.status.ai.problem)} Local clipping is still available for YouTube videos and uploads.</span><button class="btn sm primary" data-act="go" data-v="usage">Open AI</button></div>` : "";
   const diskBar = !toolBar && S.status.disk_full && S.view !== "settings" ? `<div class="vb" role="alert">${ic("warn")}<span><b>The drive Forge Clip saves to is almost full, so it can't take new videos.</b> Free up space on it, or move Forge Clip's folder to a bigger drive.</span>${me?.is_admin ? `<button class="btn sm primary" data-act="go" data-v="settings" data-tab="storage">Open Storage</button>` : ""}</div>` : "";
   put($("#vbanner"), toolBar ? toolBar : diskBar ? diskBar : aiBar ? aiBar : upBar ? upBar : me && me.verified === false ? `<div class="vb" role="status">${ic("warn")}<span>Confirm your email to start clipping. We sent a link to <b>${esc(me.email)}</b>.</span><button class="btn sm" data-act="resendverify">Send a new link</button></div>`
-    : kk && kk.ready === false && S.view !== "usage" ? `<div class="vb" role="status">${ic("bolt")}<span>${me?.is_admin ? "Add your AI key. Forge Clip can't make clips or record until you do." : "The AI isn't set up on this server yet, so no clips can be made."}</span>${me?.is_admin && S.view !== "settings" ? `<button class="btn sm primary" data-act="go" data-v="usage">${ic("plus")}Add AI key</button>` : ""}</div>` : "");
+    : kk && kk.ready === false && c ? `<div class="vb" role="status">${ic("bolt")}<span>Live recording requires a connected AI. YouTube videos and uploads can be clipped locally for free.</span>${me?.is_admin ? `<button class="btn sm" data-act="go" data-v="usage">Set up AI</button>` : ""}</div>` : "");
   put($("#tpic"), pic); $("#tpic").classList.toggle("live", !!(c && (c.live_job || liveOn(c).length)));
   put($("#utabs"), tabs); moveInd(); $(".topbar").classList.toggle("tabbed", !!tabs);
   put($("#title"), `<span>${esc(title)}</span>`); put($("#subtitle"), subHtml ?? esc(sub)); put($("#actions"), act);
@@ -3015,10 +3022,10 @@ document.addEventListener("keydown", e => {      // the suggestion rows are not 
    The updates of this release: a card above the Home heading, the Updates page with all of them, and a pop-up shown
    once per release. Plain and formal. */
 const WN_VER = "2026-11-26";                 // the same string as config.RELEASE on the server
-const WN_TITLE = "Your AI key";
+const WN_TITLE = "Free local clipping";
 // post: only shown to people who can post from Forge Clip yet
 const WN = [
-  {ic: "bolt", t: "A working AI key is needed", tag: "Important", d: "Without one Forge Clip makes no clips and records nothing. It no longer picks moments by sound."},
+  {ic: "scissors", t: "Free local clipping", tag: "New", d: "Paste a YouTube video link or upload a video to make clips without an AI key. Finished clips and retries are in All videos."},
   {ic: "sliders", t: "A simpler AI page", tag: "New", d: "Pick a service, paste your key and choose a model. For Gemini, only models your key can use are listed."},
   {ic: "user", t: "More AI services", tag: "New", d: "DeepSeek, Mistral, Together, Kimi, Qwen, LM Studio and more. Get a key shows the free ones."},
   {ic: "up", t: "Update from the dashboard", tag: "New", d: "Press Update now on the notice, or switch on automatic updates in Settings, Updates (off by default)."},
@@ -3126,8 +3133,8 @@ function whatsNewOnce(force, after) {   // the pop-up, once per release; `after`
 // a page opened before an update: say a new version is out, once, and reload onto it
 function checkRelease() {
   const r = S.status?.release; if (!r || r === WN_VER || S.relTold === r) return;
+  const d = $("#formdlg"); if ($("dialog[open]") || att().busy) return;
   S.relTold = r;
-  const d = $("#formdlg"); if (d.open) return;
   d.innerHTML = `<form method="dialog" class="dlg wn-dlg wn-new"><div class="wn-hero"><span class="wn-k">${ic("bolt")}Update ready</span><h2>A new version of Forge Clip is out</h2>
       <p>Refresh to get it. Recordings and videos keep going while you do.</p></div>
     <div class="dlg-foot wn-foot"><button class="btn ghost" value="later">Later</button><button class="btn primary" value="go" autofocus>Refresh now</button></div></form>`;
@@ -3573,7 +3580,7 @@ function setTab(t) {
 function drawAdd(variant) {
   const c = creator(), cr = c ? campRules(c, camps(c).find(e => e.key === c.campaign_use)) : null;     // the campaign in use sets the starting options
   $("#add").innerHTML = `<form class="composer ${variant === "hero" ? "big" : "compact"}" id="addform">
-    <div class="composer-input">${ic("link")}<input id="url" placeholder="Paste a YouTube, Twitch or Kick video link" autocomplete="off" aria-label="Video link"></div>
+    <div class="composer-input">${ic("link")}<input id="url" placeholder="Paste a YouTube video link to start" autocomplete="off" aria-label="Video link" aria-describedby="link-help"></div>
     <div class="att" id="att"><div><div class="att-in" id="attIn"></div></div></div>
     <div class="composer-bar">
       <button type="button" class="chip" data-act="pickfile" title="Upload a video file (or drop it here)">${ic("up")}Upload</button>
@@ -3584,24 +3591,29 @@ function drawAdd(variant) {
       ${c ? "" : `<button type="button" class="chip chip-ic" data-act="toggleopts" aria-expanded="false" title="Options" aria-label="Options">${ic("sliders")}</button>`}
       <button class="btn primary" id="goBtn">${ic("scissors")}Make clips</button>
     </div>
+    <p class="sub" id="link-help">Pasting a YouTube video link starts clipping. Pick a style or change options first if you like.</p>
     <p class="hq-note" id="hqnote" hidden>${ic("bolt")}This style zooms in, so its clips are fetched in high quality. They take a little longer.</p>
     ${c ? "" : `<div class="composer-opts" inert><div class="og">
       ${langSeg(c?.lang || "en")}
+      <div class="ob"><label class="f">Find highlights
+        <select id="o_picker"><option value="local">Local (free)</option><option value="ai">Connected AI</option></select>
+        <small class="sub">Local works with YouTube and uploads. Translation and other video links use connected AI.</small>
+      </label></div>
       <div class="ob wide"><div class="ot">Clips</div><div class="nsteps">
         ${stepper("o_max", "How many", cr?.max_clips ?? 6, 1, 20, 1, "")}
         ${stepper("o_min", "Shortest", cr?.min_len ?? 15, 5, 120, 5, "s")}
         ${stepper("o_maxlen", "Longest", cr?.max_len ?? 60, 10, 180, 5, "s")}
       </div></div>
       <div class="ob wide"><label class="f"><span class="ot" style="margin:0">Big text on every clip <span style="font-weight:400">(optional)</span></span>
-        <input id="o_hook" maxlength="60" autocomplete="off" value="${esc(c?.hook_text || "")}" placeholder="Left empty, the AI writes a different one for each clip" aria-label="Big text on every clip"></label></div>
+        <input id="o_hook" maxlength="60" autocomplete="off" value="${esc(c?.hook_text || "")}" placeholder="Use an automatic heading" aria-label="Big text on every clip"></label></div>
       <div class="ob wide"><label class="f"><span class="ot" style="margin:0">Description for every clip <span style="font-weight:400">(optional)</span></span>
-        <textarea id="o_desc" rows="3" maxlength="2000" placeholder="Left empty, the AI writes a different one for each clip. Write it once here and it is the description of every clip, exactly as typed." aria-label="Description for every clip">${esc(c?.description_text || "")}</textarea></label></div>
+        <textarea id="o_desc" rows="3" maxlength="2000" placeholder="Use an automatic description" aria-label="Description for every clip">${esc(c?.description_text || "")}</textarea></label></div>
       <div class="ob"><div class="ot cap-head"><span>Captions</span>
         <label><input type="checkbox" id="o_captions" data-caption-toggle checked>Generate captions</label></div></div>
       <div class="ob"><div class="ot">Part of the video</div><div class="range">
         <label>From<input id="o_from" type="number" min="0" placeholder="start" aria-label="From minute">min</label>${ic("arrowr")}
         <label>To<input id="o_to" type="number" min="0" placeholder="end" aria-label="Up to minute">min</label></div></div>
-      <div class="ob"><div class="ot">Caption language</div><label class="lang-sel">${ic("chat")}<select id="o_caplang" aria-label="Caption language">${langItems().map(x => `<option value="${esc(x.v)}">${esc(x.label)}</option>`).join("")}</select>${ic("caret")}</label></div>
+      <div class="ob"><div class="ot">Caption language</div><label class="lang-sel">${ic("chat")}<select id="o_caplang" aria-label="Caption language" disabled>${langItems().map(x => `<option value="${esc(x.v)}">${esc(x.label)}</option>`).join("")}</select>${ic("caret")}</label></div>
     </div></div>`}</form>`;
   drawAtt(); hqNote();
 }
@@ -3620,7 +3632,10 @@ function setLang(v) {   // when the creator is changed in the add bar, their lan
   const i = $("#o_lang"); if (!i || !speechLangs()[v]) return;
   i.value = v; i.parentElement.querySelectorAll("[data-seg]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === v)));
 }
-document.addEventListener("change", e => { if (e.target.id === "o_creator") setLang(S.creators.find(x => x.id === e.target.value)?.lang || "en"); });
+document.addEventListener("change", e => {
+  if (e.target.id === "o_creator") setLang(S.creators.find(x => x.id === e.target.value)?.lang || "en");
+  if (e.target.id === "o_picker") $("#o_caplang").disabled = e.target.value !== "ai";
+});
 const CAP_LOOK = {bounce:{font:"'Archivo Black'", hl:"#FFFF00", up:true}, hype:{font:"Anton", hl:"#FF3C3C", up:true}, clean:{font:"Poppins", hl:"#6BD7FF", up:false, w:800}};
 function capPrev(k) {
   const s = CAP_LOOK[k] || {font:"inherit", hl:"#FF8B33", up:true};
@@ -3695,20 +3710,19 @@ function hqNote() {
 const langItems = () => [{v: "", label: "Auto (as spoken)", icon: "chat"}, ...Object.entries(S.status.cap_langs || {}).map(([k, l]) => ({v: k, label: l, icon: "chat"}))];
 function jobOptions() {
   const n = id => { const v = $(id)?.value ?? ""; return v === "" ? null : Number(v); };     // a streamer's page has no options here
-  const o = {max_clips:n("#o_max"), min_len:n("#o_min"), max_len:n("#o_maxlen")};      // the quality follows the style
+  const o = {max_clips:n("#o_max"), min_len:n("#o_min"), max_len:n("#o_maxlen"), clip_picker:$("#o_picker")?.value || "local"};
   if ($("#o_tpl")?.value) o.template = $("#o_tpl").value;
   if ($("#o_camp")?.value) o.campaign = $("#o_camp").value;
   if ($("#o_hook")) { o.hook_text = $("#o_hook").value.trim(); o.description_text = $("#o_desc").value.trim(); }
   const capt = $("#o_captions");          // sent when it is off, or changed by hand: otherwise the style and the streamer decide
   if (capt && (!capt.checked || capt.dataset.overridden)) o.captions = capt.checked;
   if ($("#o_lang")?.value) o.lang = $("#o_lang").value;      // the language spoken
-  if ($("#o_caplang")?.value) o.cap_lang = $("#o_caplang").value;   // the captions' language
+  if (o.clip_picker === "ai" && $("#o_caplang")?.value) o.cap_lang = $("#o_caplang").value;
   if (n("#o_from") !== null) o.range_start = n("#o_from") * 60;
   if (n("#o_to") !== null) o.range_end = n("#o_to") * 60;
   return o;
 }
-/* ---------- attachments: nothing starts until Make clips is pressed.
-   Each page keeps its own draft (Home, All videos and every creator), so a link typed for one creator never
+/* ---------- attachments. Each page keeps its own draft (Home, All videos and every creator), so a link typed for one creator never
    shows up under another. Links move out of the box into the list as soon as they are recognised. */
 const DRAFTS = {};
 const draftKey = () => creatorId() ? "c:" + creatorId() : S.view;
@@ -3717,14 +3731,24 @@ const VIDEO_EXT = /\.(mp4|mov|mkv|webm|m4v|ts|flv)$/i;
 const fmtLen = s => { s = Math.round(s || 0); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = String(s % 60).padStart(2, "0"); return h ? `${h}:${String(m).padStart(2, "0")}:${x}` : `${m}:${x}`; };
 const fmtSize = b => b >= 1e9 ? (b / 1e9).toFixed(1) + " GB" : Math.max(1, Math.round(b / 1e6)) + " MB";
 const isChannel = u => /^(https?:\/\/)?(www\.)?(twitch\.tv|kick\.com)\/[A-Za-z0-9_]+\/?$/.test(u) || /youtube\.com\/(@[^/]+|channel\/[^/]+)\/?(live|videos|streams)?\/?$/.test(u);
-const looksLink = u => /^https?:\/\/([\w-]+\.)*(youtube\.com|youtu\.be|twitch\.tv|kick\.com)\//i.test(u);
+const looksLink = u => /^https?:\/\/([\w-]+\.)*(youtube(?:-nocookie)?\.com|youtu\.be|twitch\.tv|kick\.com)\//i.test(u);
 // People paste "youtu.be/...", "www.youtube.com/..." or a whole share message with the link somewhere inside it:
 // the link is picked out and given its https://, so it is never refused as "not a full link".
 function pickLink(raw) {
-  const m = String(raw || "").match(/(https?:\/\/)?((?:[\w-]+\.)*(?:youtube\.com|youtu\.be|twitch\.tv|kick\.com)\/[^\s<>"']+)/i);
+  const m = String(raw || "").match(/(https?:\/\/)?((?:[\w-]+\.)*(?:youtube(?:-nocookie)?\.com|youtu\.be|twitch\.tv|kick\.com)\/[^\s<>"']+)/i);
   return m ? (m[1] ? m[0] : "https://" + m[2]).replace(/[),.!?]+$/, "") : "";
 }
 const fullLink = u => /[?&]v=[\w-]{11}\b|youtu\.be\/[\w-]{11}\b|\/(shorts|live|embed)\/[\w-]{11}\b|twitch\.tv\/videos\/\d{6,}|clips\.twitch\.tv\/\w|twitch\.tv\/\w+\/clip\/\w|kick\.com\/[\w-]+\/(videos?|clips?)\/[\w-]{6,}/i.test(u);
+function youtubeLink(raw) {
+  const link = pickLink(raw);
+  if (!link) return "";
+  const u = new URL(link), parts = u.pathname.split("/").filter(Boolean);
+  if (!/(^|\.)(youtube(?:-nocookie)?\.com|youtu\.be)$/i.test(u.hostname)) return "";
+  const id = u.hostname === "youtu.be" && parts.length === 1 ? parts[0]
+    : parts.join("/") === "watch" ? u.searchParams.get("v")
+    : parts.length === 2 && ["shorts","live","embed","v"].includes(parts[0]) ? parts[1] : "";
+  return /^[\w-]{11}$/.test(id || "") ? "https://www.youtube.com/watch?v=" + id : "";
+}
 const batchMax = () => S.status.max_batch || 5;
 const batchUsed = A => A.files.length + A.links.filter(l => l.state !== "bad").length;
 const newId = () => Math.random().toString(36).slice(2);
@@ -3783,7 +3807,7 @@ function drawAtt() {
     }, {once: true}));
   }
   $("#att")?.classList.toggle("has", !!h);
-  const u = $("#url"); if (u) u.placeholder = A.links.length || A.files.length ? "Paste another link" : "Paste a YouTube, Twitch or Kick video link";
+  const u = $("#url"); if (u) u.placeholder = A.links.length || A.files.length ? "Paste another link" : "Paste a YouTube video link to start";
   const b = $("#goBtn");
   if (b) { b.disabled = A.busy;
     const k = A.files.length + A.links.filter(l => l.state === "ok").length;
@@ -3802,9 +3826,20 @@ async function lookUp(u) {
     throw e;
   }
 }
-function takeLink(A, u, input) {
+function takeLink(A, u, input, start = false) {
+  const yt = youtubeLink(u);
+  if (yt) u = yt;
   if (A.links.some(l => l.url === u && l.state !== "bad")) { A.note = null; if (input) input.value = ""; return drawAtt(); }
   if (batchUsed(A) >= batchMax()) { A.note = `You can send up to ${batchMax()} videos at a time. Remove one first.`; return drawAtt(); }
+  if (yt) {
+    A.links = A.links.filter(l => l.url !== u || l.state !== "bad");
+    A.links.push({id: newId(), url: u, state: "ok", info: {title: u, uploader: "YouTube"}});
+    A.note = null;
+    if (input) input.value = "";
+    drawAtt();
+    if (start) makeClips();
+    return;
+  }
   const l = {id: newId(), url: u, state: "wait"};
   A.links.push(l); A.note = null;
   if (input) input.value = "";            // the box is free for the next link straight away
@@ -3825,13 +3860,23 @@ function onLink(input) {
   if (isChannel(u)) { A.note = "That's a channel, not a video. To clip their live streams, add them as a streamer and press Start recording."; return drawAtt(); }
   if (!looksLink(u)) { A.note = u.length > 10 ? "Paste a full YouTube, Twitch or Kick video link." : null; return drawAtt(); }
   A.note = null; drawAtt();
-  if (fullLink(u)) return takeLink(A, u, input);
+  if (youtubeLink(u) || fullLink(u)) return takeLink(A, u, input);
   linkTimer = setTimeout(() => { if (input.value.trim() === u) takeLink(A, u, input); }, 900);   // other link shapes: take it once typing stops
 }
 document.addEventListener("input", e => { if (e.target.id === "url") onLink(e.target);
   if (e.target.closest?.("#cform") && e.target.dataset.k && !/checkbox|radio/.test(e.target.type)) dirty(true); });
+document.addEventListener("paste", e => {
+  if (e.target.id !== "url") return;
+  const u = youtubeLink(e.clipboardData?.getData("text/plain"));
+  if (!u) return;
+  const A = att();
+  if (A.busy) return;
+  e.preventDefault();
+  clearTimeout(linkTimer);
+  takeLink(A, u, e.target, batchUsed(A) === 0);
+});
 document.addEventListener("keydown", e => { const u = e.target.id === "url" ? pickLink(e.target.value.trim()) || e.target.value.trim() : "";
-  if (u && e.key === "Enter" && looksLink(u)) { e.preventDefault(); clearTimeout(linkTimer); takeLink(att(), u, e.target); } });
+  if (u && e.key === "Enter" && looksLink(u) && !isChannel(u)) { e.preventDefault(); makeClips(); } });
 document.addEventListener("click", e => {
   const r = e.target.closest("[data-rm]"), A = att(); if (!r || A.busy) return;
   if (r.dataset.rm === "link") A.links = A.links.filter(l => l.id !== r.dataset.id);
@@ -3966,7 +4011,8 @@ async function makeClipsRun() {
   const links2 = links.map(l => ({l, ph: hold(l.url, {title: l.info?.title || "", uploader: l.info?.uploader || "", duration: l.info?.duration || 0, thumbUrl: l.info?.thumb || ""})}));
   const fname = f => f.file?.name || f.name || "Video";
   const files2 = files.map(f => ({f, ph: hold(fname(f), {title: fname(f).replace(/\.[^.]+$/, ""), source: {type: "file", name: fname(f)}, stage: "Uploading"})}));
-  if (S.view === "overview") go("library"); else render();     // to All videos straight away, not after it's sent
+  const moved = S.view === "overview";
+  if (moved) go("library"); else render();
   const first = links2[0]?.ph || files2[0]?.ph;
   if (first) requestAnimationFrame(() => showCard($(`section[data-job="${first.id}"]`)));
   const done = (ph, j) => {
@@ -3990,6 +4036,11 @@ async function makeClipsRun() {
   }
   A.links = A.links.filter(l => l.state !== "done");
   A.files = A.files.filter(f => { if (f.state === "done") { URL.revokeObjectURL(f.src); return false; } return true; });
+  if (moved && failed && att() !== A && S.view === "library") {
+    const here = att();
+    here.links.push(...A.links.splice(0));
+    here.files.push(...A.files.splice(0));
+  }
   A.busy = false; drawAtt();
   if (started) {
     toast(`${started === 1 ? "Your video is" : started + " videos are"} being clipped now.`, "ok");
@@ -4032,20 +4083,29 @@ const clipDots = c => {
   Object.values(c.posts || {}).filter(p => p.status !== "cancelled").forEach(p => { if (!by[p.platform] || (rank[p.status] || 0) > (rank[by[p.platform].status] || 0)) by[p.platform] = p; });
   const ps = Object.values(by); if (!ps.length) return "";
   return `<span class="cdots">${ps.map(p => `<span class="cpb ${p.status === "posted" ? "ok" : p.status === "failed" ? "bad" : "wait"}" title="${esc(`${APPS_BAR[p.platform]?.[0] || ""} · ${p.status}`)}">${schPlat(p.platform)}</span>`).join("")}</span>`; };
+// Older clips can still carry the raw ffmpeg wording from before the caption fix. Say it in words a person can act on.
+function clipError(c) {
+  const raw = c.error || "Could not make this clip.";
+  if (/No such filter: 'ass'|without libass/i.test(raw))
+    return "FFmpeg could not draw the captions. Try again. If it still fails, install a build with libass (on Mac, brew install ffmpeg-full) and restart Forge Clip.";
+  return raw;
+}
 function clipHtml(j, c) {
   const m = `/media/${j.id}/`, a = `data-j="${j.id}" data-c="${esc(c.id)}"`;
+  const failed = c.status === "error";
   const body = c.status === "done" ? `<img src="${m}${esc(c.cover)}?v=${c.version}" alt="" loading="lazy"><span class="veil"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.6v12.8a1 1 0 0 0 1.5.86l10.2-6.4a1 1 0 0 0 0-1.72L9.5 4.74A1 1 0 0 0 8 5.6Z" fill="currentColor"/></svg></span></span>`
-    : c.status === "error" ? `<span class="making" style="animation:none;color:var(--bad);background:var(--bad-soft)">Could not make this clip. Open it to try again.</span>`
+    : failed ? `<span class="making failed">Clip needs attention · View details</span>`
     : `<span class="making">${c.status === "rendering" ? "Making this clip…" : "Waiting its turn…"}</span>`;
   const key = `c:${j.id}:${c.id}`, busyClip = c.status === "queued" || c.status === "rendering";
   return `<article class="clip ${sel().has(key) ? "picked" : ""}">
-    <button class="shot" data-act="openclip" ${a} aria-label="Open clip: ${esc(c.title || c.hook)}">${body}
-      <span class="badge l ${scoreCls(c.score)}" title="${c.score ? "AI score" : "Made by hand"}">${c.score ? `Score ${c.score}` : "By hand"}</span><span class="badge r">${fmt(c.end - c.start)}</span>${clipDots(c)}</button>
+    <button class="shot${failed ? " failed-shot" : ""}" data-act="openclip" ${a} aria-label="${failed ? "View failure details for" : "Open clip"}: ${esc(c.title || c.hook)}">${body}
+      <span class="badge l ${scoreCls(c.score)}" title="${c.picked_locally ? "Local highlight score" : c.score ? "AI score" : "Made by hand"}">${c.score ? `Score ${c.score}` : "By hand"}</span><span class="badge r">${fmt(c.end - c.start)}</span>${clipDots(c)}</button>
     <div class="clip-body">
       <div class="ttl2" title="${esc(c.title || c.hook || "")}">${esc(c.title || c.hook || "Untitled clip")}</div>
       ${c.status === "done" ? clipWhere(c) : ""}
       <div class="clip-foot">
         ${busyClip ? "" : `<label class="selck" title="Select this clip"><input type="checkbox" data-sel="${key}" ${sel().has(key) ? "checked" : ""} aria-label="Select this clip"></label>`}
+        ${c.status === "error" ? `<button class="btn sm" data-act="retryclip" ${a}>${ic("scissors")}Try again</button>` : ""}
         ${c.status === "done" ? `<a class="btn sm icon ghost" href="${m}${esc(c.file)}?download=1" title="Download" aria-label="Download">${ic("down")}</a>` : ""}
         <button class="btn sm icon ghost" data-act="copy" ${a} title="Copy post text" aria-label="Copy post text">${ic("copy")}</button>
         ${busyClip ? "" : `<button class="btn sm icon ghost" data-act="delclip" ${a} title="Delete this clip" aria-label="Delete this clip">${ic("trash")}</button>`}
@@ -4172,13 +4232,17 @@ setInterval(() => {
 }, 120);
 function jobHtml(j) {
   const busy = j.status === "queued" || j.status === "running";
+  const counts = {done: 0, error: 0, pending: 0};
+  j.clips.forEach(c => { if (c.status === "done" || c.status === "error") counts[c.status]++; else counts.pending++; });
+  const stopped = j.status === "error" && !j.clips.length && j.kind !== "live";
   const who = !creatorId() && j.creator ? S.creators.find(c => c.id === j.creator)?.name : "";
-  const meta = [who, j.uploader, j.duration ? fmt(j.duration) + " long" : "", j.clips.length ? j.clips.length + (j.clips.length === 1 ? " clip" : " clips") : "",
-                j.took ? "made in " + fmt(j.took) : "", j.kind === "live" ? "recording, " + j.stage.toLowerCase() : ""].filter(Boolean).map(esc).join(" · ");
+  const meta = [who, j.uploader, j.duration ? fmt(j.duration) + " long" : "", counts.done ? counts.done + (counts.done === 1 ? " clip ready" : " clips ready") : "",
+                counts.pending ? `${counts.pending} in progress` : "", counts.error ? `${counts.error} failed` : "",
+                j.options?.clip_picker === "local" ? "Local" : "", j.kind === "live" ? "recording, " + j.stage.toLowerCase() : ""].filter(Boolean).map(esc).join(" · ");
   const pic = j.thumbUrl ? `<img src="${esc(j.thumbUrl)}" alt="" loading="lazy">` : j.thumb ? `<img src="/media/${esc(j.id)}/thumb.jpg" alt="" loading="lazy">` : ic(j.source?.type === "file" ? "film" : "link");
   return `<div class="job-head"><div class="jt"><span class="jthumb">${pic}${j.duration ? `<span class="du">${fmt(j.duration)}</span>` : ""}</span><div style="min-width:0"><h3>${esc(j.title || j.source.name)}</h3><p class="sub">${campChip(campOf(j))}${j.video_deleted ? `<span class="pill">Video deleted · clips kept</span> ` : ""}${meta}</p></div></div>
       <div class="row" style="flex-wrap:nowrap;gap:4px">${busy ? "" : `
-        ${j.clips.some(c => c.status === "done") ? `<button class="btn sm icon ghost" data-act="dlall" data-j="${j.id}" title="Download all clips of this video" aria-label="Download all clips of this video">${ic("down")}</button>` : ""}
+        ${counts.done ? `<button class="btn sm icon ghost" data-act="dlall" data-j="${j.id}" title="Download all clips of this video" aria-label="Download all clips of this video">${ic("down")}</button>` : ""}
         <button class="btn sm icon ghost" data-act="deljob" data-j="${j.id}" title="Delete" aria-label="Delete this video and its clips">${ic("trash")}</button>
         <label class="selck" title="Select this video and its clips"><input type="checkbox" data-sel="j:${j.id}" ${sel().has("j:" + j.id) ? "checked" : ""} aria-label="Select this video"></label>`}</div></div>
     ${busy ? `<div class="bar"><i data-pj="${esc(j.id)}" data-pt="${j.progress || 0}" style="width:${(progShown(j) * 100).toFixed(1)}%"></i></div><div class="busyrow"><p class="sub">${esc(j.stage)} · <span data-pp="${esc(j.id)}">${Math.floor(progShown(j) * 100)}</span>%</p>${/^(starting|pending)-/.test(String(j.id)) ? "" : `<button class="btn sm ghost" data-act="canceljob" data-j="${esc(j.id)}">${ic("x")}Cancel</button>`}</div>` : ""}
@@ -4186,7 +4250,9 @@ function jobHtml(j) {
       ? `<div class="noclips"><span class="nc-ic">${ic("scissors")}</span><div><b>No clip-worthy moments found</b><span>The AI didn't rate any moment highly enough. Press Clip anyway and it looks again, closely, and makes clips from the best moments there are.</span></div>
           <button class="btn primary" data-act="clipanyway" data-j="${esc(j.id)}">${ic("scissors")}Clip anyway</button></div>`
       : j.status === "done" && !j.clips.length ? `<p class="sub">${esc(j.stage)}</p>` : ""}
-    ${j.error && isYtRefused(j) ? getVid(j) : j.error ? `<div class="err">${esc(j.error)}<button class="rep" data-act="report" data-ctx="${esc("Video failed: " + (j.title || j.source.name || "") + " | " + j.error)}">Report this</button></div>` : ""}${j.ai?.note ? `<p class="sub">${esc(j.ai.note)}</p>` : ""}`;
+    ${j.error && isYtRefused(j) ? getVid(j) : j.error ? `<div class="err">${esc(j.error)}<button class="rep" data-act="report" data-ctx="${esc("Video failed: " + (j.title || j.source.name || "") + " | " + j.error)}">Report this</button></div>` : ""}
+    ${!busy && j.kind !== "live" && (counts.error || stopped) ? `<div class="busyrow"><p class="sub" role="status">${counts.error ? "Retry the failed renders using the original video." : "Start this video again."}</p><button type="button" class="btn sm" data-act="retryvideo" data-j="${esc(j.id)}">${ic("scissors")}${counts.error ? "Retry failed clips" : "Try again"}</button></div>` : ""}
+    ${j.ai?.note ? `<p class="sub">${esc(j.ai.note)}</p>` : ""}`;
 }
 /* ---- selecting several videos and clips: delete or download them together */
 const sel = () => (S.sel = S.sel || new Set());
@@ -5174,6 +5240,14 @@ async function aiFind() {
     const r = await send("/api/ai/models", {provider: f.provider, base_url: base, key});
     if (n !== aiFindN) return;
     f.list = r.models || []; f.gone = "";
+    if (r.saved) {                    // the key was accepted and saved: show it connected at once, no second Save
+      S.ai = r.saved;
+      S.status.ai = {...S.status.ai, ready: r.saved.ready, provider: r.saved.label, model: r.saved.models[0] || ""};
+      if (!f.main || !f.list.includes(f.main)) f.main = r.saved.models[0] || f.list[0] || "";
+      if (f.backup && !f.list.includes(f.backup)) f.backup = "";
+      aiFormDraw();
+      return;
+    }
     if (f.list.length && !f.typing) {
       if (f.main && !f.list.includes(f.main)) { f.gone = f.main; f.main = ""; }
       if (!f.main) f.main = f.list[0];
@@ -6012,14 +6086,17 @@ function openClip(jid, cid) { D.jid = jid; D.cid = cid; D.sig = ""; drawClipDlg(
 function drawClipDlg(full) {
   const j = jobOf(D.jid), c = j?.clips.find(x => x.id === D.cid), dlg = $("#clipdlg");
   if (!c) { if (dlg.open) dlg.close(); return; }
-  const m = `/media/${j.id}/`, sig = c.status + c.version;
+  const m = `/media/${j.id}/`, sig = [c.status, c.version, c.error].join("|");
+  const phase = ["queued", "rendering"].includes(c.status) ? "working" : c.status;
+  full ||= D.phase !== phase;
   const stage = c.status === "done" ? `<div class="vp"><video src="${m}${esc(c.file)}?v=${c.version}" poster="${m}${esc(c.cover)}?v=${c.version}" autoplay playsinline></video>
       <button type="button" class="vp-big" aria-label="Play">${VP.play}</button>
       <div class="vp-bar"><button type="button" class="vp-b vp-pp" aria-label="Play or pause">${VP.pause}</button>
         <input type="range" class="vp-seek" min="0" max="1000" value="0" step="1" aria-label="Seek"><span class="vp-t">0:00</span>
         <button type="button" class="vp-b vp-mute" aria-label="Sound on or off">${VP.vol}</button><button type="button" class="vp-b vp-fs" aria-label="Full screen">${VP.fs}</button></div></div>`
-    : c.status === "error" ? `<div class="err" style="padding:20px;text-align:center">${esc(c.error || "Could not make this clip.")}</div>`
-    : `<span class="making">${c.status === "rendering" ? "Making this clip…" : "Waiting its turn…"}</span>`;
+    : c.status === "error" ? `<div class="err clip-failed"><span>${esc(clipError(c))}</span>
+        <div><button type="button" class="btn sm primary" data-act="retryclip" data-j="${j.id}" data-c="${esc(c.id)}">${ic("scissors")}Try again</button></div><span data-retry-error role="alert" hidden></span></div>`
+    : `<span class="making" role="status">${c.status === "rendering" ? "Making this clip…" : "Waiting its turn…"}</span>`;
   if (full) {
     // The clip editor. Left: the clip, and a live preview drawn in the browser while you change the big text, captions,
     // layout or trim (nothing is made on the server until you press Update video). Right: posting and the post text,
@@ -6039,7 +6116,7 @@ function drawClipDlg(full) {
           <span>${fmt(c.end - c.start)}${cr ? ` · ${esc(cr.name)}` : ""}${c.score ? ` · Score ${c.score}` : ""}</span>
           ${cp ? `<span class="ce3-camp cc${cp.color}"><i></i>${esc(cp.name)}</span>` : ""}</div>
           <button class="btn icon ghost sm" data-act="closedlg" aria-label="Close">${ic("x")}</button></div>
-        <div class="ce3-f"><label>Title <small id="cdsaved"></small><button type="button" class="btn sm ghost ce3-ai" data-act="writetext">${ic("bolt")}Write again with AI</button></label><input data-tx="title" maxlength="100" value="${esc(c.title)}" placeholder="What the post is called"></div>
+        <div class="ce3-f"><label>Title <small id="cdsaved"></small>${S.status.ai?.ready ? `<button type="button" class="btn sm ghost ce3-ai" data-act="writetext">${ic("bolt")}Write again with AI</button>` : ""}</label><input data-tx="title" maxlength="100" value="${esc(c.title)}" placeholder="What the post is called"></div>
         <div class="ce3-f"><label>Caption</label><textarea data-tx="description" rows="3" maxlength="2000" placeholder="Write a caption">${esc(c.description)}</textarea></div>
         <div class="ce3-f"><label>Hashtags</label><input data-tx="hashtags" value="${esc((c.hashtags || []).map(t => "#" + t).join(" "))}" placeholder="#gaming #clips"></div>
         ${["done", "error"].includes(c.status) ? `<div class="ce3-f"><label>Style</label><div class="ce3-tpl">${tplChip("cd_tpl", tplOf(c.template) ? c.template : "", {made: !tplOf(c.template)})}
@@ -6058,7 +6135,13 @@ function drawClipDlg(full) {
       </div></div>`;
     cdCal(); schTp(); cdLabel(); vpWire();
   } else if (D.sig !== sig) { $("#stage").innerHTML = stage; vpWire(); }
+  if (D.sig !== sig) $("#stage video")?.addEventListener("error", () => {
+    const player = $("#stage");
+    player.innerHTML = `<div class="err clip-failed"><span>The clip file could not be played. Try making it again.</span>
+      <div><button type="button" class="btn sm primary" data-act="retryclip" data-j="${esc(j.id)}" data-c="${esc(c.id)}">${ic("scissors")}Try again</button></div><span data-retry-error role="alert" hidden></span></div>`;
+  }, {once:true});
   D.sig = sig;
+  D.phase = phase;
   put($("#dposts"), c.status === "done" ? clipWhere(c, true) : "");
 }
 // The clip as it will look with the changes, drawn over its own cover frame: the video band where the layout puts it,
@@ -6276,7 +6359,7 @@ document.addEventListener("click", async e => {
       if (S.tplEdit) { tplDraftClear(); S.tplEdit = null; }
       return go(d.v, d.t || d.tab); }
     if (a === "airemove") {
-      if (!await ask("Remove your AI key?", "Forge Clip can't make clips or record until you add a key again.", "Remove", true)) return;
+      if (!await ask("Remove your AI key?", "Live recording and translation will need a new key. Local YouTube clipping and uploads stay available.", "Remove", true)) return;
       b.disabled = true;
       await api("/api/ai/key", {method: "DELETE"});
       S.status = await api("/api/status"); drawShell(); await drawAiKey(); loadUsage();
@@ -6608,6 +6691,23 @@ document.addEventListener("click", async e => {
     if (a === "tour") return startTour();
     if (a === "whatsnew") return go("updates");
     if (a.startsWith("tpl") || a === "gotpls" || a === "cbopts" || a === "cbsave") return tplAct(a, d);
+    if (a === "retryclip" || a === "retryvideo") {
+      b.disabled = true;
+      try {
+        const path = `/api/jobs/${encodeURIComponent(d.j)}`;
+        const out = await send(a === "retryclip" ? path + `/clips/${encodeURIComponent(d.c)}/render` : path + "/retry", {});
+        const j = jobOf(d.j); if (j && out?.id) Object.assign(j, out);
+        if (a === "retryvideo") delete S.prog[d.j];
+        render();
+        toast(a === "retryclip" ? "Clip queued to render again." : "Retry started. Follow progress here.", "ok");
+        tick();
+      } catch (err) {
+        const inline = b.closest(".clip-failed")?.querySelector("[data-retry-error]");
+        if (inline) { inline.textContent = err.message; inline.hidden = false; }
+        else toast(err.message, "bad");
+      } finally { b.disabled = false; }
+      return;
+    }
     if (a === "cdremake") { const v = $("#cd_tpl")?.value; if (!v) return;
       await send(`/api/jobs/${D.jid}/clips/${D.cid}/render`, {template: v}); toast("Making it again in this style. Posts wait for the new version.", "ok"); await tick(); return drawClipDlg(true); }
     if (a === "settab") { e.preventDefault(); if (S.tplEdit?.dirty && !await ask("Leave without saving?", "Your changes to this style are lost.", "Leave", true)) return;
@@ -6841,7 +6941,10 @@ $("#main").addEventListener("scroll", () => $(".topbar").classList.toggle("stuck
   loop();
   const firstTour = () => { if (S.status.tour && !$("#formdlg").open) setTimeout(startTour, 400); };   // once, the first time someone signs in
   // On opening: what's new first, once per release; once it is closed, the tour for new accounts
-  setTimeout(() => whatsNewOnce(false, firstTour), 700);
+  setTimeout(() => {
+    if (S.view === "overview" && !$("dialog[open]") && !att().busy && !$("#addform")?.contains(document.activeElement))
+      whatsNewOnce(false, firstTour);
+  }, 700);
   checkNew(true);
   if (!S.cp.rows) loadCampaigns();          // for the count beside Campaigns in the sidebar
   Promise.all([loadMyCamps(), loadTpls()]).then(() => { drawShell(); drawCampBar(); if (S.view === "campaigns") drawCampView(); if (creator() && S.ctab === "campaign") drawCreatorForm(); if ($("#add")) drawAdd(S.view === "overview" ? "hero" : "compact"); });

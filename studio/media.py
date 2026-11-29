@@ -84,7 +84,25 @@ class YouTubeBlocked(RuntimeError):
 def is_youtube(url: str) -> bool:
     from urllib.parse import urlparse
     host = (urlparse((url or "").strip()).hostname or "").lower()
-    return host in ("youtube.com", "youtu.be") or host.endswith((".youtube.com", ".youtu.be"))
+    return host in ("youtube.com", "youtu.be", "youtube-nocookie.com") or host.endswith(
+        (".youtube.com", ".youtu.be", ".youtube-nocookie.com"))
+
+
+def youtube_video_id(url: str) -> str:
+    """The video in watch, share, Shorts, stream replay and embed links."""
+    from urllib.parse import parse_qs, urlparse
+
+    u = urlparse(url)
+    host = u.hostname or ""
+    parts = u.path.strip("/").split("/")
+    value = ""
+    if host == "youtu.be" and len(parts) == 1:
+        value = parts[0]
+    elif parts == ["watch"]:
+        value = parse_qs(u.query).get("v", [""])[0]
+    elif len(parts) == 2 and parts[0] in ("shorts", "live", "embed", "v"):
+        value = parts[1]
+    return value if re.fullmatch(r"[A-Za-z0-9_-]{11}", value) else ""
 
 
 def youtube_paused() -> bool:
@@ -132,7 +150,11 @@ class _Quiet:
 
 
 def _ydl(opts):
-    import yt_dlp
+    try:
+        import yt_dlp
+    except ModuleNotFoundError as e:
+        raise RuntimeError("The video downloader is missing. Restart Forge Clip with the Python environment where "
+                           "its requirements are installed.") from e
     # a channel or playlist link is answered as "a list" straight away, never walked video by video
     return yt_dlp.YoutubeDL({"noplaylist": True, "quiet": True, "no_warnings": True, "logger": _Quiet(),
                              "extract_flat": "in_playlist", "playlistend": 1, "socket_timeout": 20,
@@ -159,7 +181,8 @@ def info(url: str) -> dict:
     i = _yt(url, work)
     return {"title": i.get("title") or "", "uploader": i.get("uploader") or i.get("channel") or "",
             "duration": float(i.get("duration") or 0), "is_live": bool(i.get("is_live")),
-            "thumbnail": i.get("thumbnail") or "", "kind": i.get("_type") or "video"}
+            "thumbnail": i.get("thumbnail") or "", "kind": i.get("_type") or "video",
+            "replay": i.get("heatmap") or []}
 
 
 def youtube_words(url: str):

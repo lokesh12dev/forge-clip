@@ -214,7 +214,7 @@ KEEP_SOURCE = env("PEAKCUT_KEEP_SOURCE", "1") != "0"
 # PEAKCUT_TIDY=1: whole videos are deleted once their clips are made, and kept stretches above 1080p are made smaller.
 TIDY = env("PEAKCUT_TIDY", "0") == "1"
 ALLOWED_SITES = tuple(s.strip().lower() for s in env(
-    "PEAKCUT_ALLOWED_SITES", "youtube.com,youtu.be,twitch.tv,kick.com").split(",") if s.strip())
+    "PEAKCUT_ALLOWED_SITES", "youtube.com,youtu.be,youtube-nocookie.com,twitch.tv,kick.com").split(",") if s.strip())
 
 # ---------------------------------------------------------------- AI (bring your own key: see studio/ai.py)
 # These are the starting values. Whatever is saved from the dashboard (the AI page) is used instead.

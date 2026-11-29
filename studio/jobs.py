@@ -111,7 +111,7 @@ on_clip_ready: list = []   # callbacks (job, clip), run once when a clip first f
 DEFAULTS = {"max_clips": 6, "min_len": 15, "max_len": 60, "style": "bounce", "layout": "blur", "quality": 720,
             "range_start": None, "range_end": None, "captions": True, "hook_text": "", "description_text": "",
             "lang": "en",        # lang: the language spoken
-            "template": "", "cap_lang": ""}   # cap_lang: the captions' language ("" is the language spoken)
+            "template": "", "cap_lang": "", "clip_picker": "ai"}   # cap_lang: "" keeps the spoken language
 
 
 LIMITS = {"max_clips": (1, 20), "min_len": (5, 120), "max_len": (10, 180), "quality": (360, 2160)}
@@ -144,6 +144,9 @@ def clean_options(options) -> dict:
             v = str(v)[:12]                      # checked when the video is created (templates.pick)
         elif k == "cap_lang":                    # the captions' language: "" is the language spoken
             v = v if v in brain.CAP_LANGS else ""
+        elif k == "clip_picker":
+            if v not in ("local", "ai"):
+                raise ValueError("Choose Local or Connected AI to find highlights.")
         else:                                    # range_start, range_end: seconds into the video
             v = float(v)
             if not math.isfinite(v) or v < 0:
@@ -283,6 +286,8 @@ def _load_file(f: Path, uid: str):
         c.setdefault("captions", job["options"]["captions"])
         if c.get("src"):
             c["src"] = _remap(c["src"], f.parent / "clips")
+        if c.get("status") == "done" and c.get("file") and not (f.parent / "clips" / Path(c["file"]).name).is_file():
+            c.update(status="error", error="The saved clip file is missing. Try again to recreate it.")
         if c.get("status") in ("rendering", "queued"):
             if job.get("attach"):
                 c["status"] = "queued"  # the recording is still going: live.attach finishes these
@@ -532,12 +537,16 @@ def request_render(jid, cid, changes: dict):
     for k in ("start", "end"):
         if k in changes:
             new[k] = round(float(changes[k]), 2)
-    if "src_offset" in clip:  # live clip: can only move inside the saved piece of stream
+    piece = clip.get("src")
+    if piece and not Path(piece).is_file() and (job.get("source") or {}).get("type") == "url":
+        for k in ("src", "src_offset", "src_end"):
+            new.pop(k, None)
+    if "src_offset" in new:  # a saved piece can only be re-trimmed inside its bounds
         new["start"] = max(new["start"], clip["src_offset"])
         new["end"] = min(new["end"], clip["src_end"])
     if not (math.isfinite(new["start"]) and math.isfinite(new["end"])) or new["start"] < 0:
         raise ValueError("Those times aren't valid.")
-    if "src_offset" in clip and new["end"] - new["start"] < 3 and "start" not in changes and "end" not in changes:
+    if "src_offset" in new and new["end"] - new["start"] < 3 and "start" not in changes and "end" not in changes:
         raise ValueError("This moment was not in the saved part of the stream, so it can't be made again.")
     if not 3 <= new["end"] - new["start"] <= 180:
         raise ValueError("A clip can be 3 to 180 seconds long.")
@@ -559,8 +568,12 @@ def request_render(jid, cid, changes: dict):
     if new.get("layout") not in render.LAYOUTS:
         new["layout"] = DEFAULTS["layout"]
     new.pop("draft", None)
-    clip.update(new, status="queued")
-    clip.pop("draft", None)
+    if not changes:
+        new["reuse_captions"] = True
+    for k in ("draft", "src", "src_offset", "src_end"):
+        if k not in new:
+            clip.pop(k, None)
+    clip.update(new, status="queued", error=None)
     save(job)
     _q.put(("clip", jid, cid))
 
@@ -699,7 +712,7 @@ def _speech(job) -> str:
     return lang if fetch_model.known(lang) else fetch_model.DEFAULT
 
 
-def _cam_box(job, who, src):
+def _cam_box(job, who, src, use_ai=True):
     """Where the streamer's cam is in this video: the streamer's own (found once, or set by hand), else found in this
     video and kept on it (and on the streamer). None when there's no separate cam to cut out."""
     from . import facecam
@@ -708,7 +721,7 @@ def _cam_box(job, who, src):
     if "cam_src" in job:
         return job["cam_src"]
     try:
-        box = facecam.find([src], 12)
+        box = facecam.find([src], 12, ai=use_ai)
     except Exception:  # noqa: BLE001 - no cam: the clip is made with the style's other parts
         box = None
     job["cam_src"] = box
@@ -740,15 +753,25 @@ def render_one(job, clip, words):
     clip["status"] = "rendering"
     save(job)
     try:
-        if not clip.get("src") and not job.get("source_path"):
-            _piece_again(job, clip)
+        piece = clip.get("src")
+        full = job.get("source_path") or (job.get("source") or {}).get("path")
+        if not (piece and Path(piece).is_file()):
+            if full and Path(full).is_file():
+                for k in ("src", "src_offset", "src_end"):
+                    clip.pop(k, None)
+            elif (job.get("source") or {}).get("type") == "url" and job.get("kind") != "live":
+                _piece_again(job, clip)
+            else:
+                raise RuntimeError("The original video is no longer kept. Add it again to make new clips.")
         off = clip.get("src_offset", 0.0)
-        src = Path(clip["src"]) if clip.get("src") else Path(job["source_path"])
+        src = Path(clip.get("src") or full)
         if not src.is_file():
             raise RuntimeError("The original video is no longer kept, so this clip can't be made again. Add the video again to get new clips from it.")
-        if not clip.get("src"):
+        if not clip.get("src") and job.get("duration"):
             clip["end"] = min(clip["end"], job["duration"])
-        if not clip.get("heard") and not clip.get("version") and not clip.get("listen_error") and can_listen():
+        use_ai = (job.get("options") or {}).get("clip_picker") != "local" and not (
+            clip.get("picked_locally") or clip.get("reuse_captions"))
+        if use_ai and not clip.get("heard") and not clip.get("version") and not clip.get("listen_error") and can_listen():
             try:                         # the first time only: a clip someone has re-trimmed keeps their cut
                 usage.set_context(job.get("creator"), job.get("title") or "")
                 _listen(job, clip, src, off, words)
@@ -779,7 +802,7 @@ def render_one(job, clip, words):
             raw = []
         elif heard and heard["a"] - 0.5 <= clip["start"] and clip["end"] <= heard["b"] + 0.5:
             raw = [w for w in heard["words"] if clip["start"] - 0.3 <= w["s"] < clip["end"]]   # what the AI heard
-            if heard.get("raw") and raw:       # heard while the captions were off: proofread now, once
+            if use_ai and heard.get("raw") and raw:       # heard while the captions were off: proofread now, once
                 try:
                     usage.set_context(job.get("creator"), job.get("title") or "")
                     talk = " ".join(w["w"] for w in words if clip["start"] - 150 <= w["s"] < clip["start"])
@@ -793,6 +816,8 @@ def render_one(job, clip, words):
         elif clip.get("fixed_for") == span and clip.get("fixed_words") and not any(
                 roman.needs_roman(w.get("w", "")) for w in clip["fixed_words"]):
             raw = clip["fixed_words"]          # already tidied for this exact span: no second AI call
+        elif not use_ai:
+            raw = [w for w in words if clip["start"] - 1 <= w["s"] <= clip["end"] + 1]
         else:                                  # the AI couldn't listen, or the clip was moved past what it heard
             raw = [w for w in words if clip["start"] - 1 <= w["s"] <= clip["end"] + 1]
             try:
@@ -818,7 +843,7 @@ def render_one(job, clip, words):
             tkey = span + [tl]
             if clip.get("trans_for") == tkey and clip.get("trans_words"):
                 raw = clip["trans_words"]
-            else:
+            elif use_ai:
                 try:                              # the captions only: the heading is never translated
                     usage.set_context(job.get("creator"), job.get("title") or "")
                     raw, _hk = brain.translate_captions(raw, tl, job.get("title") or "", "")
@@ -835,12 +860,13 @@ def render_one(job, clip, words):
             clip["hashtags"] = creators.with_tags(who, clip.get("hashtags"), job.get("campaign"))
         extras = creators.clip_extras(who, job.get("campaign")) if (who or job.get("campaign")) else None
         if isinstance(clip.get("look"), dict) and clip["look"].get("cam"):       # a style with the streamer's cam
-            box = clip["look"].get("cam_src") or _cam_box(job, who, src)          # drawn on the style, else found
+            box = clip["look"].get("cam_src") or _cam_box(job, who, src, use_ai=use_ai)
             if box:
                 extras = {**(extras or {}), "cam": box}
         need, got_h = int((job.get("options") or {}).get("quality") or 1080), int(job.get("height") or 0)
         clip["soft"] = bool(got_h and need > 1080 and got_h < need / 2)     # e.g. a 720p video with a zoomed-in cam
         out = render.render_clip(src, d / "clips", clip["id"], local, near, job["width"], job["height"], extras=extras)
+        clip.pop("reuse_captions", None)
         clip.update(out, status="done", version=clip.get("version", 0) + 1, error=None)
         post = {k: clip[k] for k in ("title", "description", "hashtags", "hook", "start", "end", "score")}
         (d / "clips" / f"{clip['id']}.json").write_text(json.dumps(post, indent=1), encoding="utf-8")
@@ -1166,7 +1192,7 @@ def _covers(words: list, start: float, end: float) -> bool:
     return len(inside) >= 25 * minutes and inside[-1]["s"] >= start + 0.85 * (end - start)
 
 
-def _facecam(job) -> list | None:
+def _facecam(job, use_ai=True) -> list | None:
     """Where the webcam is in the source: once for the whole video, for every clip of it.
 
     Only a sure answer is used. A box that is a scoreboard drawn over the game would
@@ -1177,7 +1203,7 @@ def _facecam(job) -> list | None:
     if not path or not Path(path).is_file():
         return None
     try:
-        box = facecam.detect(path, ask=brain.look_for_facecam)
+        box = facecam.detect(path, ask=brain.look_for_facecam if use_ai else None)
     except Exception:  # noqa: BLE001 - a missing facecam is not a failure
         return None
     if not box or box.get("conf") != "high":
@@ -1191,6 +1217,8 @@ def _run_job(job):
     d = Path(job["dir"])
     o = job["options"]
     src = job["source"]
+    local_picker = o.get("clip_picker") == "local"
+    replay = []
     # Which game this is: what the creator set, or what the title says. It decides the extra rules the AI
     # reads and the tags every post carries.
     game = job.get("game") or ""
@@ -1231,6 +1259,8 @@ def _run_job(job):
     video = None
     if src["type"] == "url":
         meta = media.info(src["url"])
+        replay = [r for r in meta.get("replay", []) if isinstance(r, dict) and all(isinstance(r.get(k), (int, float))
+                  for k in ("start_time", "end_time", "value"))]
         if meta["kind"] != "video":
             raise RuntimeError("That link is a channel or playlist, not a single video. Paste the link of one video.")
         if ((o["range_end"] or meta["duration"]) - (o["range_start"] or 0)) > config.MAX_VIDEO_HOURS * 3600:
@@ -1275,6 +1305,8 @@ def _run_job(job):
     lo = int((o["range_start"] or 0) * 16000)
     hi = min(len(audio), int(o["range_end"] * 16000)) if o["range_end"] else len(audio)
     span = (hi - lo) / 16000
+    if span < 3:
+        raise RuntimeError("Choose at least three seconds of the video to make a clip.")
     db = media.loudness_per_second(audio[lo:hi])
 
     vlock, vstate = threading.Lock(), {}
@@ -1410,23 +1442,32 @@ def _run_job(job):
         if not forcing:
             words += [dict(w, s=round(w["s"] + shift, 2), e=round(w["e"] + shift, 2)) for w in bw]
             (d / "words.json").write_text(json.dumps(words), encoding="utf-8")
-        _set(job, stage=("Looking closely for the best moments" if forcing else "Finding the best moments") + where, word_count=len(words))
+        _set(job, stage=("Finding highlights locally" if local_picker else
+                         "Looking closely for the best moments" if forcing else "Finding the best moments") + where, word_count=len(words))
         left = int(o["max_clips"]) - len(job["clips"])
-        if left <= 0 or len(bw) < 8:
+        if left <= 0 or (not local_picker and len(bw) < 8):
             job["done_blocks"] = bi + 1
             save(job)
             continue
         quota = max(1, math.ceil(left / (len(blocks) - bi)))
         s0 = int((a - lo) / 16000)
-        try:
-            found, ai = brain.find_clips(bw, db[s0: s0 + int((b - a) / 16000) + 1], (b - a) / 16000, job["title"],
-                                         job["uploader"], quota, int(o["min_len"]), int(o["max_len"]), notes.append,
-                                         game=game, force=bool(o.get("force")), focus=o.get("focus", ""))
-        except brain.NoAI as e:
-            if not job["clips"]:
-                raise RuntimeError(f"No clips were made. {e}") from e
-            notes.append("Part of the video was skipped because the AI stopped answering.")
-            found, ai = [], {}
+        length = (b - a) / 16000
+        levels = db[s0: s0 + int(length) + 1]
+        minimum, maximum = int(o["min_len"]), int(o["max_len"])
+        if local_picker:
+            found = brain.local_clips(bw, levels, length, job["title"], quota, minimum, maximum,
+                                      game=game, focus=o.get("focus", ""), replay=replay, offset=shift)
+            ai = {}
+        else:
+            try:
+                found, ai = brain.find_clips(bw, levels, length, job["title"], job["uploader"],
+                                            quota, minimum, maximum, notes.append,
+                                            game=game, force=bool(o.get("force")), focus=o.get("focus", ""))
+            except brain.NoAI as e:
+                if not job["clips"]:
+                    raise RuntimeError(f"No clips were made. {e}") from e
+                notes.append("Part of the video was skipped because the AI stopped answering.")
+                found, ai = [], {}
         tokens += ai.get("tokens", 0)
         model = ai.get("model") or model
         if ai.get("note"):
@@ -1458,7 +1499,7 @@ def _run_job(job):
             # Only the gameplay layout uses a webcam, so it is only looked for then, and only once: a
             # stream with no webcam is not looked for again on every clip of it.
             if o["layout"] == "gameplay" and face is False:
-                face = _facecam(job)
+                face = _facecam(job, use_ai=not local_picker)
             if face:
                 c["facecam"] = face
             job["clips"].append(c)
@@ -1482,18 +1523,20 @@ def _run_job(job):
     if not clips:
         job["empty_since"] = time.time()     # its source is kept a few days, for "Clip anyway"
     job["ai"] = {"model": model, "tokens": tokens, "log": notes[-5:], "note": ""}
-    stage = "Done" if clips else "Done, but nothing clip-worthy was found"
+    ready = sum(c["status"] == "done" for c in clips)
+    stage = "Done" if ready else "No clips could be rendered" if clips else "Done, but nothing clip-worthy was found"
     if forcing and not clips:
         stage = "Done, but there was no speech to clip"
     _set(job, status="done", stage=stage, progress=1.0, took=round(time.time() - t0))
     try:
         from . import notices
         name = job.get("title") or job["source"].get("name") or "your video"
-        notices.add(job.get("user"), "clips", f"{len(clips)} clip{'s' if len(clips) != 1 else ''} ready" if clips else "Nothing clip-worthy found",
+        notices.add(job.get("user"), "clips", f"{ready} clip{'s' if ready != 1 else ''} ready" if ready else
+                    ("Clips need attention" if clips else "Nothing clip-worthy found"),
                     name, f"/app/creators/{job['creator']}" if job.get("creator") else "/app/videos")
     except Exception:  # noqa: BLE001
         pass
-    creators.log(job["creator"], f"Video finished with {len(clips)} clips in {round(time.time() - t0)}s: {job['title']}")
+    creators.log(job["creator"], f"Video finished with {ready} clips in {round(time.time() - t0)}s: {job['title']}")
     # Tidying up comes after "ready": the clips are done and announced the moment the last one is made, and only
     # then is the whole video cut down to each clip's own stretch (which can take a while on a long video).
     try:
@@ -1528,17 +1571,9 @@ def _worker(quick_only=False):
                     words = json.loads((Path(job["dir"]) / "words.json").read_text(encoding="utf-8"))
                 except (OSError, ValueError):
                     words = []          # no transcript kept: the clip is made without one
-                srcf = clip.get("src") or job.get("source_path") or ""
-                if (job.get("source") or {}).get("type") == "url" and not (srcf and Path(srcf).is_file()):
-                    # its stretch of the video is not here (its first try failed, or the video was tidied away):
-                    # fetched again, cut at exactly the asked time
-                    import numpy as np
-                    clip.pop("src", None)
-                    _fetch_piece(job, clip, np.zeros(0, dtype=np.int16))
-                    if clip.get("status") == "error":
-                        save(job)
-                        continue
                 render_one(job, clip, words)
+                if clip["status"] == "done" and job.get("stage") == "No clips could be rendered":
+                    _set(job, stage="Done")
         except Cancelled:
             for c in job["clips"]:
                 if c.get("status") in ("queued", "rendering"):
@@ -1552,6 +1587,9 @@ def _worker(quick_only=False):
                         c.update(status="error", error="The video stopped before this clip was made.")
                 _set(job, status="error", error=safe.friendly(e), stage="Stopped")
                 creators.log(job["creator"], f"Video failed: {safe.friendly(e)[:200]}")
+            elif clip := next((c for c in job["clips"] if c["id"] == cid), None):
+                clip.update(status="error", error=safe.friendly(e, 400))
+                save(job)
         finally:
             ctx._uid.reset(token)
             if kind == "job":

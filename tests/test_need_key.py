@@ -1,5 +1,4 @@
-"""No working AI key, no clipping: videos and uploads are refused with what to do, nothing is picked from the sound,
-and a model list only offers models the key can use. Runs against the code directly, with its own empty data folder."""
+"""Local clipping needs no key. Features that use a connected AI still check their key before starting."""
 import os, sys, tempfile
 os.environ["PEAKCUT_DATA"] = tempfile.mkdtemp(prefix="pc-needkey-")
 os.environ.update(DATABASE_URL="", PEAKCUT_ACCOUNTS="0", PEAKCUT_PUBLIC_URL="http://127.0.0.1:8765", PEAKCUT_AI_KEY="",
@@ -10,7 +9,7 @@ from unittest.mock import patch
 import numpy as np
 from fastapi.testclient import TestClient
 
-from studio import ai, brain, config, db as database, server
+from studio import ai, brain, config, db as database, media, server
 
 database.init()
 
@@ -25,12 +24,22 @@ def check(n, got, want=True):
 c = TestClient(server.app, base_url="http://127.0.0.1:8765")
 H = {"Origin": "http://127.0.0.1:8765"}
 
-# ---- without a key nothing starts
-r = c.post("/api/jobs", json={"url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ"}, headers=H)
-check("a link is refused without a key", (r.status_code, "AI key" in r.json().get("detail", "")), (409, True))
+yt = "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+r = c.post("/api/jobs", json={"url": yt, "options": {"clip_picker": "ai"}}, headers=H)
+check("a connected AI job needs a key", (r.status_code, "AI key" in r.json().get("detail", "")), (409, True))
 r = c.post("/api/upload/start", json={"name": "a.mp4", "size": 1000}, headers=H)
-check("an upload is refused before the file is sent", r.status_code, 409)
+check("an AI upload is refused before the file is sent", r.status_code, 409)
 check("no video was made", c.get("/api/jobs", headers=H).json(), [])
+r = c.post("/api/jobs", json={"url": "https://youtu.be/dQw4w9WgXcQ?t=4"}, headers=H)
+check("YouTube share links start locally without a key", (r.status_code, r.json().get("options", {}).get("clip_picker"),
+                                                       r.json().get("source", {}).get("url")), (200, "local", yt))
+r = c.post("/api/jobs", json={"url": "https://www.youtube.com/playlist?list=test"}, headers=H)
+check("a playlist explains that a video is needed", r.status_code, 400)
+check("Shorts, replays and embeds resolve to the same video",
+      [media.youtube_video_id("https://www.youtube.com/" + p + "/dQw4w9WgXcQ") for p in ("shorts", "live", "embed")],
+      ["dQw4w9WgXcQ"] * 3)
+r = c.post("/api/upload/start", json={"name": "a.mp4", "size": 1000, "options": {"clip_picker": "local"}}, headers=H)
+check("a local upload is accepted without an AI key", r.status_code, 200)
 
 # ---- a key that stopped working is tried once more before anything starts
 with patch.object(config, "ai_ready", return_value=True):
@@ -45,7 +54,7 @@ with patch.object(config, "ai_ready", return_value=True):
         brain.require_ai()
     check("once it answers again, work starts", ai.problem["text"], "")
 
-# ---- nothing is picked from the sound
+# ---- the connected AI path does not silently replace the requested picker
 words = [{"w": f"word{i}.", "s": float(i), "e": i + 0.5} for i in range(60)]
 loud = np.linspace(-40.0, -5.0, 61)
 with patch.object(brain, "ask_ai", side_effect=RuntimeError("The AI did not answer")):
@@ -57,7 +66,13 @@ check("an AI that never answers gives an error, not loud moments", got, "refused
 with patch.object(brain, "ask_ai", return_value=([], "m", 1)):
     clips, info = brain.find_clips(words, loud, 60.0, force=True)
 check("clip anyway with nothing from the AI gives nothing", clips, [])
-check("the loudness picker is gone", hasattr(brain, "fallback_by_loudness"), False)
+with patch.object(brain, "ask_ai", side_effect=AssertionError("Local highlights cannot call a service")):
+    local = brain.local_clips(words, loud, 60.0, "Example", 2, 15, 25)
+    quiet = brain.local_clips([], np.zeros(7), 7, "Quiet example", 6, 15, 60)
+check("local speech clips meet the length limit and are separated",
+      len(local) == 2 and local[0]["end"] <= local[1]["start"]
+      and all(15 <= item["end"] - item["start"] <= 25 for item in local))
+check("a short video without speech still gives one clip", [(x["start"], x["end"]) for x in quiet], [(0, 7)])
 
 
 # ---- only models the key can use are listed (Google also lists retired ones)
