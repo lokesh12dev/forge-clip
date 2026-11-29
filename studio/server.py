@@ -2262,7 +2262,25 @@ def ai_models(request: Request, body: dict = Body(default={})):
     _admin(request)
     _throttle("aimodels:" + ctx.uid(), 30, 600)
     try:
-        return {"models": ai.list_models(body.get("provider"), body.get("base_url"), body.get("key"))}
+        key = body.get("key") or ""
+        provider = body.get("provider")
+        models = ai.list_models(provider, body.get("base_url"), key)
+        # A pasted key is saved as soon as the service proves it works, so the page can show it connected without
+        # a second press of Save. The model already chosen for this service is kept when it is still offered;
+        # otherwise the service's first suggestion is used.
+        saved = None
+        if key and provider and provider not in {"ollama", "lmstudio", "custom"}:
+            try:
+                old = ai.current()
+                keep = [m for m in old["models"] if old["provider"] == provider and m in models]
+                pick = keep or models[:1]
+                if pick:
+                    saved = ai.save(provider, pick, body.get("base_url") or "", key)
+                    usage.forget_all()
+                    ctx.bump()
+            except (ValueError, TypeError):
+                pass  # the key was refused, or the service gave no model to save: the page says why
+        return {"models": models, "saved": saved}
     except ValueError as e:
         raise HTTPException(400, str(e))
     except Exception as e:  # noqa: BLE001

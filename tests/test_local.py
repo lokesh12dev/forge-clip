@@ -106,7 +106,8 @@ def fake_post(url, json=None, headers=None, timeout=None):  # noqa: A002
 ai.httpx.get, ai.httpx.post = fake_get, fake_post
 post = lambda path, body=None: c.post(path, json=body or {}, headers=ORIGIN)  # noqa: E731
 r = post("/api/ai/models", {"provider": "gemini", "key": KEY})
-check("models are listed with a key typed but not saved yet", (r.status_code, r.json().get("models")), (200, ["g-fast"]))
+check("models are listed, and the key is saved as soon as it works",
+      (r.status_code, r.json().get("models"), bool(r.json().get("saved"))), (200, ["g-fast"], True))
 r = post("/api/ai/models", {"provider": "openai", "key": "sk-whatever-123456"})
 check("other services list theirs, in order", r.json().get("models"), ["a-model", "b-model"])
 r = post("/api/ai/models", {"provider": "gemini", "key": "wrong-key-000000000000"})
