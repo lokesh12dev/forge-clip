@@ -2,19 +2,34 @@
 
 Forge Clip runs as three containers on one Linux server: the app, PostgreSQL, and Caddy (which handles HTTPS).
 
+## Vercel and the clipping studio
+
+The repository's Vercel build publishes the public site from `docs/`. Select **Other** as the framework preset
+and keep the root directory at `./`. The repository's `vercel.json` sets the build and output directory.
+
+Run the full studio on the Docker host described below. The studio's FastAPI app is `studio.server:app`. It starts a
+queue in the same process, runs FFmpeg, and keeps uploads and clips on a persistent disk. Vercel Functions can scale
+down between requests and have temporary storage. A Vercel Daemon can run a separate queue consumer, but would require
+moving Forge Clip's queue and files to shared services first.
+
+After the studio is reachable over HTTPS, add `FORGECLIP_STUDIO_ORIGIN=https://studio.example.com` to the Vercel
+project's Production environment and redeploy. Use the origin only, without `/app`. Vercel adds an **Open Studio**
+link to the public site. Logins, uploads and clip downloads stay on the studio's origin.
+
 ## What you need
 
 - A Linux server with Docker. Clipping is CPU work: plan on **8+ CPU cores, 16 GB RAM and 200+ GB of disk** if
   several people will use it. Transcription runs at roughly 10x real time per video on 4 cores.
 - A domain name pointing at the server (an `A` record).
-- An AI key (see "Choose your AI" in the README). Optional: a Google "Web application" OAuth client, and an SMTP
-  service for emails.
+- Optional: an AI service for live recording or translated captions, and a Google "Web application" OAuth client.
+  Use SMTP if the studio accepts public sign-ups.
 
 ## Steps
 
 1. Copy this folder to the server (or `git clone` it there).
-2. `cp .env.example .env` and fill it in: the AI lines, `PEAKCUT_DOMAIN`, `POSTGRES_PASSWORD`, and
+2. `cp .env.example .env` and fill in `PEAKCUT_DOMAIN`, `POSTGRES_PASSWORD`, and
    `COMPOSE_PROFILES=own-https` if the server is Forge Clip's alone. Put key files, if you use files, in `./secrets/`.
+   Generate a URL-safe database password with `openssl rand -hex 24`.
 3. `docker compose up -d --build`
    The first start downloads the speech model (about 480 MB) and creates the database tables.
 4. Open `https://your-domain` and sign up. With Docker, accounts are on (`PEAKCUT_ACCOUNTS=1`), so everyone signs in.
@@ -22,7 +37,8 @@ Forge Clip runs as three containers on one Linux server: the app, PostgreSQL, an
 5. Make yourself an admin, on the server: `docker compose exec app python -m studio.admin grant you@example.com`
    The admin dashboard is then at `https://your-domain/admin`. It answers "not found" for everyone who is not an
    admin, and no page or web request can make someone an admin: only that command can.
-6. Sign in as that admin, open **Settings, AI**, and add your AI key there (or put it in `.env`).
+6. Paste a public YouTube link or upload a sample video and verify playback and download in **All videos**. For
+   live recording or caption translation, sign in as the admin and add an AI service in **Settings, AI**.
 
 ## Connecting YouTube, Instagram and TikTok
 
@@ -72,7 +88,9 @@ Without SMTP on an HTTPS site, no reset emails can be sent.
 - **Updates**: `git pull && docker compose up -d --build`. A restart pauses videos in progress (they pick up
   where they stopped) and live recordings (clips already found are finished from the saved stream).
 - **Open sign-up**: anyone who can reach the site can make an account and use your AI key. On a public address,
-  keep the limits in `.env` sensible, or put the site behind your own access control.
+  enable email verification with SMTP and set `PEAKCUT_MAX_JOBS_PER_USER`, `PEAKCUT_MAX_UPLOAD_MB`,
+  `PEAKCUT_MAX_VIDEO_HOURS`, and `PEAKCUT_MAX_USER_GB` for the host's capacity. For a private studio, restrict access
+  at the reverse proxy or through your VPN.
 
 ## A server that already runs other sites
 

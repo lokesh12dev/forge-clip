@@ -1,6 +1,16 @@
 .env
+.env.*
 secrets
 data
+storage.json
+*.pem
+*.key
+*service-account*.json
+*client_secret*.json
+.venv
+venv
+.vercel
+vercel-dist
 .claude
 .git
 tests

@@ -29,6 +29,10 @@ services:
     environment:
       DATABASE_URL: postgresql+psycopg://peakcut:${POSTGRES_PASSWORD}@db:5432/peakcut
       PEAKCUT_PUBLIC_URL: https://${PEAKCUT_DOMAIN:?set PEAKCUT_DOMAIN in .env}
+      # Keep the container on the port and data volume used by the health check and reverse proxy.
+      PEAKCUT_HOST: "0.0.0.0"
+      PEAKCUT_PORT: "8765"
+      PEAKCUT_DATA: /data
       # On a server everyone signs in. Set PEAKCUT_ACCOUNTS=0 in .env only if the site is private to you.
       PEAKCUT_ACCOUNTS: ${PEAKCUT_ACCOUNTS:-1}
       # 1 when the recorder service below runs (COMPOSE_PROFILES=recorder): live recordings then happen there
@@ -62,6 +66,7 @@ services:
     environment:
       DATABASE_URL: postgresql+psycopg://peakcut:${POSTGRES_PASSWORD}@db:5432/peakcut
       PEAKCUT_RECORDER: "1"
+      PEAKCUT_DATA: /data
     command: ["python", "-m", "studio.recorder"]
     stop_grace_period: 20s
     # The image's health check asks the web app, which does not run here: it would always say "unhealthy".
@@ -75,7 +80,9 @@ services:
     profiles: ["own-https"]
     image: caddy:2
     restart: unless-stopped
-    depends_on: [app]
+    depends_on:
+      app:
+        condition: service_healthy
     ports: ["80:80", "443:443"]
     environment:
       PEAKCUT_DOMAIN: ${PEAKCUT_DOMAIN}

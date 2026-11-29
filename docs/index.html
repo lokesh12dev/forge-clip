@@ -9,7 +9,7 @@
   <meta name="theme-color" content="#211711">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Forge Clip — Long videos in. Ready-to-post clips out.">
-  <meta property="og:description" content="A free, open-source video clip maker you run on your own computer or server, with your own AI key.">
+  <meta property="og:description" content="A free, open-source video clip maker you run on your own computer or server.">
   <meta property="og:image" content="https://lokesh12dev.github.io/forge-clip/img/forge-clip-banner.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" type="image/svg+xml" href="img/forge-clip-icon.svg">
@@ -74,21 +74,21 @@
       <div>
         <div class="eyebrow">Free · Open source · Self-hosted</div>
         <h1>Long videos in.<br>Ready-to-post clips out.</h1>
-        <p class="lead">Forge Clip finds the moments people will want to watch, turns them into vertical videos, and adds captions and a hook. Run it on your computer or server. Your AI key stays yours.</p>
-        <div class="actions"><a class="button primary" href="#quick-start">Get started</a><a class="button" href="https://github.com/lokesh12dev/forge-clip">Explore the project</a></div>
+        <p class="lead">Paste a YouTube link or upload a video to make captioned vertical clips for free. Run Forge Clip on your computer or server.</p>
+        <div class="actions"><!-- hosted-studio-link --><a class="button" href="#quick-start">Run it locally</a><a class="button" href="https://github.com/lokesh12dev/forge-clip/blob/main/DEPLOY.md">Host the studio</a></div>
       </div>
       <a class="demo" href="https://github.com/lokesh12dev/forge-clip/blob/main/web/brand/demo-hype.mp4" aria-label="Watch a Forge Clip demo"><img src="img/demo-hype.jpg" alt="A vertical clip with word-by-word captions"><p>Click to watch a sample clip</p></a>
     </div>
     <div class="wrap facts" aria-label="Product highlights">
       <div class="fact"><strong>Your videos stay with you</strong><span>Run Forge Clip on your own machine or server.</span></div>
-      <div class="fact"><strong>Bring your own AI</strong><span>Choose a provider or run a model locally.</span></div>
+      <div class="fact"><strong>Clip without an AI key</strong><span>Process YouTube videos and uploads on your own machine.</span></div>
       <div class="fact"><strong>Make clips while live</strong><span>Capture streams and clip highlights as they happen.</span></div>
     </div>
     <section id="features"><div class="wrap">
       <div class="eyebrow">From a link to a clip</div><h2>Everything in one studio.</h2>
       <p class="section-lead">Add a video, upload a file, or record a stream. Forge Clip handles the edit and keeps your clips ready to download or post.</p>
       <div class="features">
-        <article class="feature"><h3>Find the good parts</h3><p>Speech and an AI model help pick moments with a clear beginning and payoff. You can adjust every clip.</p></article>
+        <article class="feature"><h3>Find highlights</h3><p>Forge Clip uses speech and audio activity to find moments. You can adjust every clip.</p></article>
         <article class="feature"><h3>Fit short video</h3><p>Choose a 9:16 layout, captions, style and hook for Shorts, Reels and TikTok.</p></article>
         <article class="feature"><h3>Keep creators organized</h3><p>Use separate workspaces for channels, settings, posting rules and activity.</p></article>
         <article class="feature"><h3>Clip a live stream</h3><p>Record Twitch or Kick in a rolling buffer and make highlights before the stream ends.</p></article>
@@ -97,7 +97,7 @@
       </div>
     </div></section>
     <section class="quick" id="quick-start"><div class="wrap quick-grid">
-      <div><div class="eyebrow">Run it on your computer</div><h2>Start in a few commands.</h2><p>Install Python 3.10 or newer and ffmpeg. Forge Clip downloads its speech model on first start. Add your AI key in Settings, AI.</p><p class="note">Windows: use <code>C:\forge-clip</code>. macOS or Linux: use <code>~/forge-clip</code>. The full guide includes Docker, server setup and sign-in.</p><a class="button" href="https://github.com/lokesh12dev/forge-clip/blob/main/README.md#quick-start">Read the full setup guide</a></div>
+      <div><div class="eyebrow">Run it on your computer</div><h2>Start in a few commands.</h2><p>Install Python 3.10 or newer and FFmpeg with caption support. On macOS, install <code>ffmpeg-full</code>. Forge Clip downloads its speech model on first start.</p><p class="note">The default dashboard is <code>http://localhost:8765/app</code>. If you start Forge Clip on port 3001, open <code>http://localhost:3001/app</code>.</p><a class="button" href="https://github.com/lokesh12dev/forge-clip/blob/main/README.md#quick-start">Read the full setup guide</a></div>
       <pre><code>git clone https://github.com/lokesh12dev/forge-clip.git ~/forge-clip
 cd ~/forge-clip
 pip install -r requirements.txt
