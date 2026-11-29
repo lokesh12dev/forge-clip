@@ -2535,7 +2535,7 @@ function aiCard() {
     <p class="ai-sub">${k.ready ? esc(k.model || "") : "You can make clips with the free local picker."}</p>
     <div class="ai-stats"><div><b>${(k.today_calls || 0).toLocaleString()}</b><span>AI calls today</span></div>
       <div><b>${fmtK(k.today_tokens)}</b><span>Tokens today</span></div></div>
-    <div class="row">${!k.ready && S.status.user?.is_admin ? `<button class="btn primary" data-act="go" data-v="usage">${ic("plus")}Add AI key</button>` : ""}<button class="btn" data-act="go" data-v="usage">View usage ${ic("arrowr")}</button></div></div>`;
+    <div class="row">${!k.ready ? `<button class="btn primary" data-act="go" data-v="usage">${ic("plus")}Connect API key</button>` : ""}<button class="btn" data-act="go" data-v="usage">View usage ${ic("arrowr")}</button></div></div>`;
 }
 const PLAT = {
   youtube: {name: "YouTube", bg: "#FF0000", fg: "#fff", hint: "https://www.youtube.com/@name",
@@ -2553,6 +2553,13 @@ function appsBar() {      // one small button: the three apps' icons overlapping
   const icons = Object.entries(APPS_BAR).map(([k, [name, bg, svg]]) =>
     `<span class="ab-logo${accs.some(a => a.platform === k) ? " on" : ""}" style="background:${bg}" title="${name}">${svg}</span>`).join("");
   return `<button class="btn appsbtn" data-act="go" data-v="settings" data-t="apps" title="Connected apps"><span class="ab-stack">${icons}</span>${n ? `${n} connected` : "Connect apps"}</button>`;
+}
+function apiBar() {
+  const k = S.status.ai;
+  if (!k) return "";
+  return k.ready
+    ? `<button class="btn" data-act="go" data-v="usage" title="Manage AI API key"><span class="led" style="background:#3DDC97"></span><span>API: ${esc(k.provider || "Connected")}</span></button>`
+    : `<button class="btn" data-act="go" data-v="usage" title="Connect an AI API key">${ic("bolt")}<span>Connect API</span></button>`;
 }
 const platLogo = k => `<span class="logo" style="background:${PLAT[k].bg};color:${PLAT[k].fg}">${PLAT[k].svg}</span>`;
 const avatarUrl = (c, k) => `/api/creators/${encodeURIComponent(c.id)}/avatar?${k ? "p=" + k + "&" : ""}v=${Math.round(((k ? c.profiles?.[k] : c.profile) || {}).at || 0)}`;
@@ -2864,7 +2871,7 @@ function drawShell() {  const nav = (v, icon, label, extra = "") => `<button cla
     act = (L.repo ? `<a class="btn" href="${esc(L.repo)}" target="_blank" rel="noopener" title="Star Forge Clip on GitHub">${ic("github")}<span>Star<span class="long"> on GitHub</span></span></a>` : "")
         + (L.follow ? `<a class="btn primary" href="${esc(L.follow)}" target="_blank" rel="noopener" title="Follow the maker of Forge Clip on Instagram">${ic("instagram")}Follow me</a>` : "");
   }
-  act = `${appsBar()}${act}`;   // on every page, before the page's own buttons
+  act = `${apiBar()}${appsBar()}${act}`;   // on every page, before the page's own buttons
   const me = S.status.user;
   const kk = S.status.ai;
   const up = S.status.update;
@@ -2882,7 +2889,7 @@ function drawShell() {  const nav = (v, icon, label, extra = "") => `<button cla
   const aiBar = !toolBar && S.status.ai?.problem && me?.is_admin && S.view !== "usage" && c ? `<div class="vb" role="status">${ic("warn")}<span><b>The connected AI isn't answering.</b> ${esc(S.status.ai.problem)} Local clipping is still available for YouTube, Twitch, Kick replays and uploads.</span><button class="btn sm primary" data-act="go" data-v="usage">Open AI</button></div>` : "";
   const diskBar = !toolBar && S.status.disk_full && S.view !== "settings" ? `<div class="vb" role="alert">${ic("warn")}<span><b>The drive Forge Clip saves to is almost full, so it can't take new videos.</b> Free up space on it, or move Forge Clip's folder to a bigger drive.</span>${me?.is_admin ? `<button class="btn sm primary" data-act="go" data-v="settings" data-tab="storage">Open Storage</button>` : ""}</div>` : "";
   put($("#vbanner"), toolBar ? toolBar : diskBar ? diskBar : aiBar ? aiBar : upBar ? upBar : me && me.verified === false ? `<div class="vb" role="status">${ic("warn")}<span>Confirm your email to start clipping. We sent a link to <b>${esc(me.email)}</b>.</span><button class="btn sm" data-act="resendverify">Send a new link</button></div>`
-    : kk && kk.ready === false && c ? `<div class="vb" role="status">${ic("bolt")}<span>Live recording requires a connected AI. YouTube, Twitch, Kick replays and uploads can be clipped locally for free.</span>${me?.is_admin ? `<button class="btn sm" data-act="go" data-v="usage">Set up AI</button>` : ""}</div>` : "");
+    : kk && kk.ready === false && c ? `<div class="vb" role="status">${ic("bolt")}<span>Live recording requires a connected AI. YouTube, Twitch, Kick replays and uploads can be clipped locally for free.</span><button class="btn sm" data-act="go" data-v="usage">Connect API</button></div>` : "");
   put($("#tpic"), pic); $("#tpic").classList.toggle("live", !!(c && (c.live_job || liveOn(c).length)));
   put($("#utabs"), tabs); moveInd(); $(".topbar").classList.toggle("tabbed", !!tabs);
   put($("#title"), `<span>${esc(title)}</span>`); put($("#subtitle"), subHtml ?? esc(sub)); put($("#actions"), act);
@@ -4759,6 +4766,7 @@ function barChart(daily) {
 }
 function nextSteps(o) {
   const st = [];
+  if (S.status.ai && !S.status.ai.ready) st.push(["Connect an API key", "Optional: add Gemini, OpenAI, or Groq for live recording and captions.", "go:usage"]);
   if (!S.creators.length) st.push(["Add your first creator", "Give each streamer their own workspace, settings and folder.", "newcreator"]);
   if (!S.jobs.length) st.push(["Make your first clips", "Paste a video link in the box above.", "focusurl"]);
   if (!S.accounts.length && !postSoon()) st.push(["Connect a posting account", "YouTube, Instagram or TikTok, in one click.", "go:settings"]);
@@ -5134,7 +5142,6 @@ document.addEventListener("drop", e => {
 // only offered when the service gives no list (a custom or local service) or for a model the list doesn't show.
 async function drawAiKey() {
   const box = $("#aikey"); if (!box) return;
-  if (!S.status.user?.is_admin) { box.innerHTML = ""; return; }
   let k;
   try { k = S.ai = await api("/api/ai"); } catch { return; }
   S.aiF = {provider: k.provider || k.providers[0].id, main: k.models[0] || "", backup: k.models[1] || "", list: null, err: "",

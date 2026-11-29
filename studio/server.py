@@ -2230,13 +2230,13 @@ def _ai_error(e) -> str:
 
 @app.get("/api/ai")
 def ai_get(request: Request):
-    _admin(request)
+    _me(request)
     return ai.public()
 
 
 @app.put("/api/ai")
 def ai_put(request: Request, body: dict = Body(...)):
-    _admin(request)
+    _me(request)
     k = body.get("key")
     try:
         out = ai.save(body.get("provider"), body.get("models"), body.get("base_url") or "",
@@ -2250,7 +2250,7 @@ def ai_put(request: Request, body: dict = Body(...)):
 
 @app.delete("/api/ai/key")
 def ai_remove_key(request: Request):
-    _admin(request)
+    _me(request)
     out = ai.remove_key()
     usage.forget_all()
     ctx.bump()
@@ -2259,7 +2259,7 @@ def ai_remove_key(request: Request):
 
 @app.post("/api/ai/models")
 def ai_models(request: Request, body: dict = Body(default={})):
-    _admin(request)
+    _me(request)
     _throttle("aimodels:" + ctx.uid(), 30, 600)
     try:
         key = body.get("key") or ""
@@ -2291,7 +2291,7 @@ def ai_models(request: Request, body: dict = Body(default={})):
 
 @app.post("/api/ai/test")
 def ai_test(request: Request):
-    _admin(request)
+    _me(request)
     _throttle("aitest:" + ctx.uid(), 20, 600)
     try:
         return ai.test()

@@ -28,7 +28,7 @@ import threading
 
 import httpx
 
-from . import config
+from . import config, ctx
 
 # name -> (label shown on the pages, address, how it is spoken to, where to get a key, an example model id)
 PROVIDERS = {
@@ -55,27 +55,51 @@ NO_KEY = {"ollama", "lmstudio", "custom"}       # a model running on your own ma
 
 # ---------------------------------------------------------------- the settings in use
 _lock = threading.Lock()
-_saved = {"at": None, "data": {}}
+_saved: dict = {}
 
 
-def _file():
+def _global_file():
     return config.DATA_DIR / "ai.json"
 
 
-def _from_dashboard() -> dict:
-    """What was saved from the dashboard, read again only when the file changes."""
-    f = _file()
+def _user_file():
+    uid = ctx.uid() if config.ACCOUNTS else ""
+    if uid and uid != "local":
+        d = config.user_dir(uid)
+        d.mkdir(parents=True, exist_ok=True)
+        return d / "ai.json"
+    return None
+
+
+def _file():
+    return _user_file() or _global_file()
+
+
+def _read_json(f) -> dict:
     try:
         at = f.stat().st_mtime_ns
     except OSError:
         at = 0
-    if _saved["at"] != at:
+    k = str(f)
+    got = _saved.get(k)
+    if not got or got[0] != at:
         try:
             data = json.loads(f.read_text(encoding="utf-8")) if at else {}
         except (OSError, ValueError):
             data = {}
-        _saved.update(at=at, data=data if isinstance(data, dict) else {})
-    return _saved["data"]
+        got = (at, data if isinstance(data, dict) else {})
+        _saved[k] = got
+    return got[1]
+
+
+def _from_dashboard() -> dict:
+    """What was saved from the dashboard, read again only when the file changes."""
+    uf = _user_file()
+    if uf:
+        ud = _read_json(uf)
+        if ud.get("provider"):
+            return ud
+    return _read_json(_global_file())
 
 
 def current() -> dict:
@@ -118,9 +142,12 @@ def public() -> dict:
     """What the settings page may see. The key itself never leaves the server: only whether there is one, and
     its last four characters so the owner can tell which key it is."""
     c = current()
+    uf = _user_file()
+    saved_here = bool(_read_json(uf).get("provider")) if uf else bool(_from_dashboard().get("provider"))
+    show_hint = (not config.ACCOUNTS) or saved_here
     return {"provider": c["provider"], "models": c["models"], "base_url": c["base_url"], "has_key": bool(c["key"]),
-            "key_hint": c["key"][-4:] if len(c["key"]) >= 12 else "", "ready": ready(), "label": label(),
-            "saved_here": bool(_from_dashboard().get("provider")),
+            "key_hint": c["key"][-4:] if show_hint and len(c["key"]) >= 12 else "", "ready": ready(), "label": label(),
+            "saved_here": saved_here,
             "providers": [{"id": k, "label": v[0], "address": v[1], "needs_key": k not in NO_KEY, "key_url": v[3], "example": v[4]}
                           for k, v in PROVIDERS.items()]}
 
@@ -156,7 +183,7 @@ def save(provider_id: str, model_ids, address: str = "", new_key=None) -> dict:
         except OSError:
             pass
         tmp.replace(f)
-        _saved["at"] = None
+        _saved.pop(str(f), None)
     return public()
 
 
@@ -168,7 +195,7 @@ def remove_key() -> dict:
         tmp = f.with_suffix(".tmp")
         tmp.write_text(json.dumps({"provider": c["provider"], "models": c["models"], "base_url": c["base_url"], "key": ""}), encoding="utf-8")
         tmp.replace(f)
-        _saved["at"] = None
+        _saved.pop(str(f), None)
         _checked.clear()
     clear_problem()
     return public()
