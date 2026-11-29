@@ -1,7 +1,7 @@
-"""The two programs PeakCut runs to work on video: ffmpeg and ffprobe.
+"""The two programs Forge Clip runs to work on video: ffmpeg and ffprobe.
 
-They are not part of PeakCut and have to be on the computer. On Windows a missing one shows up as the bare
-"[WinError 2] The system cannot find the file specified", which tells nobody what to do. So PeakCut looks for them
+They are not part of Forge Clip and have to be on the computer. On Windows a missing one shows up as the bare
+"[WinError 2] The system cannot find the file specified", which tells nobody what to do. So Forge Clip looks for them
 itself (also in the places installers put them before Windows has told running programs), uses them from there,
 and when they really are missing says so in plain words, before any video is started."""
 import os
@@ -11,10 +11,10 @@ import time
 from pathlib import Path
 
 NEEDED = ("ffmpeg", "ffprobe")
-HELP = ("PeakCut needs ffmpeg to work on video, and it isn't installed on this computer yet. "
+HELP = ("Forge Clip needs ffmpeg to work on video, and it isn't installed on this computer yet. "
         + ("Open a terminal and run:  winget install Gyan.FFmpeg" if sys.platform == "win32" else
            "Run:  brew install ffmpeg" if sys.platform == "darwin" else "Run:  sudo apt install ffmpeg")
-        + "  Then close PeakCut and start it again.")
+        + "  Then close Forge Clip and start it again.")
 _seen = {"at": 0.0, "missing": list(NEEDED)}
 
 
@@ -46,8 +46,12 @@ def _places() -> list:
 
 
 def setup() -> list:
-    """Make ffmpeg and ffprobe reachable for everything PeakCut runs. Returns the ones that could not be found."""
+    """Make ffmpeg and ffprobe reachable for everything Forge Clip runs. Returns the ones that could not be found."""
     exe = ".exe" if sys.platform == "win32" else ""
+    preferred = os.environ.get("PEAKCUT_FFMPEG_DIR")
+    if preferred:      # a folder someone pointed at wins over another ffmpeg that happens to be on the PATH
+        parts = [p for p in os.environ.get("PATH", "").split(os.pathsep) if p and Path(p) != Path(preferred)]
+        os.environ["PATH"] = os.pathsep.join([str(Path(preferred)), *parts])
     missing = []
     for name in NEEDED:
         if shutil.which(name):

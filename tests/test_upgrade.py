@@ -1,6 +1,6 @@
-"""Updating from an older PeakCut: everything someone had must still be there and still work.
+"""Updating from an older Forge Clip: everything someone had must still be there and still work.
 
-A data folder is written the way the first open-source PeakCut wrote it (before campaigns, templates and the rest
+A data folder is written the way the first open-source Forge Clip wrote it (before campaigns, templates and the rest
 came in): a creator with the old settings (Hype style, Gameplay layout, a game, captions off, their own big text),
 a finished video with its clips, the AI settings and key in ai.json, storage.json, a connected YouTube account, a
 post waiting to go out, and the database with the old tables only. Then the new code is started on it, with no
@@ -21,7 +21,7 @@ def check(n, got, want=True):
 
 
 top = Path(tempfile.mkdtemp(prefix="pc-upgrade-"))
-data = top / "PeakCut data"                      # a folder chosen in Settings, Storage (with a space, as people pick)
+data = top / "Forge Clip data"                      # a folder chosen in Settings, Storage (with a space, as people pick)
 U = "u_local"                                    # the owner when sign-in is off
 now = time.time()
 
@@ -72,7 +72,7 @@ con.close()
 # ---------------------------------------------------------------- settings files
 (data / "ai.json").write_text(json.dumps({"provider": "openai", "models": ["gpt-old-model"], "base_url": "", "key": "sk-old-test-key-1234567890"}),
                               encoding="utf-8")
-(top / "storage.json").write_text(json.dumps({"path": str(data)}, indent=1), encoding="utf-8")   # kept in PeakCut's own folder
+(top / "storage.json").write_text(json.dumps({"path": str(data)}, indent=1), encoding="utf-8")   # kept in Forge Clip's own folder
 
 udir = data / "users" / U
 creator = {"name": "Streamer", "channel": "https://www.twitch.tv/somebody", "style": "hype", "layout": "gameplay", "captions": False,

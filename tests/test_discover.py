@@ -55,7 +55,7 @@ live.check_now = lambda cid: started.append(cid)
 top = discover.top_live("en", "gaming")
 check("gaming leaves out Just Chatting and IRL", [r["name"] for r in top], ["Gamer", "Dota"])
 check("everything keeps them, biggest first", [r["name"] for r in discover.top_live("en", "all")][:2], ["Chatter", "Gamer"])
-check("thumbnails come through PeakCut's own address", top[0]["thumb"].startswith("/api/discover/img?u=https%3A%2F%2Fstatic-cdn.jtvnw.net"))
+check("thumbnails come through Forge Clip's own address", top[0]["thumb"].startswith("/api/discover/img?u=https%3A%2F%2Fstatic-cdn.jtvnw.net"))
 
 fam = discover.famous()
 check("famous streamers who are live come first", (fam[0]["name"], fam[0]["live"]["viewers"]), ("Marlon", 40000))
@@ -96,7 +96,7 @@ with ctx.as_user(u.id):
 check("as one creator", len(cs), 1)
 check("with auto-record on", cs[0]["auto_watch"], True)
 check("recording from their channel", cs[0]["channel"], "https://www.twitch.tv/marlon")
-check("and PeakCut looks right away whether they are live", started, [cs[0]["id"]])
+check("and Forge Clip looks right away whether they are live", started, [cs[0]["id"]])
 r = cl.post("/api/discover/follow", json={"name": "Marlon again", "channels": {"twitch": "https://www.twitch.tv/Marlon/"}}, headers=H)
 check("pressing it again uses the same creator", (r.json()["existed"], r.json()["creator"]["id"]), (True, out["creator"]["id"]))
 with ctx.as_user(u.id):
@@ -118,7 +118,7 @@ check("links from other websites are refused", cl.post("/api/discover/follow", j
 check("pictures from other websites are not passed through", cl.get("/api/discover/img?u=https://evil.example.com/a.png").status_code, 404)
 profiles._get = lambda url, accept="", limit=0: ("image/jpeg", big)
 pic = cl.get("/api/discover/img?u=https%3A%2F%2Fstatic-cdn.jtvnw.net%2Fjtv_user_pictures%2Fz-profile_image-70x70.png&w=160")
-check("a streamer's picture is served through PeakCut's own address", (pic.status_code, pic.headers.get("content-type")), (200, "image/webp"))
+check("a streamer's picture is served through Forge Clip's own address", (pic.status_code, pic.headers.get("content-type")), (200, "image/webp"))
 check("the famous list loads in the app", len(cl.get("/api/discover/famous").json()["streamers"]), len(discover.FAMOUS))
 
 other, _ = auth._create("other@example.com", "other", password_hash="x")

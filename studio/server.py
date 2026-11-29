@@ -1,4 +1,4 @@
-"""PeakCut web server. Run with:  python -m studio.server
+"""Forge Clip web server. Run with:  python -m studio.server
 
 Public pages:  /  /login  /signup          The app:  /app  (signed-in users only)
 Everything under /api, /media and /oauth needs a session, except /api/auth/* and /api/public."""
@@ -38,7 +38,7 @@ def _quiet(fn):
         print(f"  {e}", flush=True)
 
 
-app = FastAPI(title="PeakCut", docs_url=None, redoc_url=None, openapi_url=None)
+app = FastAPI(title="Forge Clip", docs_url=None, redoc_url=None, openapi_url=None)
 WEB = config.ROOT / "web"
 OPEN = ("/api/auth/", "/pub/", "/api/public", "/auth/google/", "/auth/verify", "/brand/", "/assets/", "/webhooks/meta/", "/healthz", "/favicon.ico", "/robots.txt", "/sitemap.xml")
 PAGES = {"/": "landing.html", "/login": "auth.html", "/signup": "auth.html", "/reset": "reset.html",
@@ -70,7 +70,7 @@ def _tell_release():
         with db.engine.connect() as c:
             ids = [r[0] for r in c.execute(sa.select(db.users.c.id).where(db.users.c.disabled == sa.false(), db.users.c.created_at < STARTED))]
         for uid in ids:
-            notices.add(uid, "update", "PeakCut has been updated", "Tap to see what's new.", "/whats-new", ref="release:" + config.RELEASE)
+            notices.add(uid, "update", "Forge Clip has been updated", "Tap to see what's new.", "/whats-new", ref="release:" + config.RELEASE)
     except Exception:  # noqa: BLE001
         traceback.print_exc()
 
@@ -104,7 +104,7 @@ def _startup():
     live.start()
     posting.start()
     updates.note_version(used_before=any(config.USERS_DIR.glob("*/*")))
-    updates.start(idle=_nothing_running)   # looks for a newer PeakCut every minute, in the background
+    updates.start(idle=_nothing_running)   # looks for a newer Forge Clip every minute, in the background
     discover.warm_up()
 
 
@@ -166,7 +166,7 @@ class Gate:
             # must have been asked for by its real address (a number, "localhost", or the address in settings),
             # so another website cannot reach it through a made-up name that points at this machine.
             if not _own_address(req.headers.get("host", "")):
-                return await deny(403, "Open PeakCut by its own address.")
+                return await deny(403, "Open Forge Clip by its own address.")
             if path == "/" or path == "/reset" or path.startswith("/auth/"):
                 return await deny(303, "", redirect="/app")
             if path.startswith("/api/auth/") and path != "/api/auth/me":
@@ -319,7 +319,7 @@ def _from_cdn(addr: str) -> bool:
     return any(ip in n for n in _CDN_RANGES)
 
 
-# Private and local addresses: the only places a reverse proxy in front of PeakCut can sit.
+# Private and local addresses: the only places a reverse proxy in front of Forge Clip can sit.
 _PROXY_CIDRS = ("127.0.0.0/8", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "100.64.0.0/10", "169.254.0.0/16",
                 "::1/128", "fc00::/7", "fe80::/10")
 _PROXY_RANGES = [ipaddress.ip_network(r) for r in _PROXY_CIDRS]
@@ -368,7 +368,7 @@ def _ip(request: Request) -> str:
 
 
 def _from_here(req, must_say=False) -> bool:
-    """Did this change come from PeakCut's own page, and not from another website?
+    """Did this change come from Forge Clip's own page, and not from another website?
 
     The browser's own answer is trusted first: it marks every request "same-origin" or not, and a web page cannot
     fake that mark. Comparing the page's address with the address the request arrived at is only the fallback,
@@ -383,7 +383,7 @@ def _from_here(req, must_say=False) -> bool:
 
 
 def _own_address(host: str) -> bool:
-    """Is this the address PeakCut is really reached by? A number (127.0.0.1, 192.168.1.20), "localhost", or the
+    """Is this the address Forge Clip is really reached by? A number (127.0.0.1, 192.168.1.20), "localhost", or the
     host in PEAKCUT_PUBLIC_URL."""
     import ipaddress
     name = host.strip().lower()
@@ -474,10 +474,10 @@ def reset_page():
 
 
 LEGAL = {
-    "privacy": ("Privacy Policy", "How PeakCut collects, uses and protects your data, including Google user data, cookies and your privacy rights."),
-    "terms": ("Terms of Service", "The terms for using PeakCut, the AI clipping tool for streams and videos: accounts, availability and liability."),
-    "acceptable-use": ("Acceptable Use Policy", "What you may and may not do with PeakCut, the AI stream clipping tool."),
-    "data-deletion": ("Data deletion", "How to remove your connected accounts and delete your PeakCut data."),
+    "privacy": ("Privacy Policy", "How Forge Clip collects, uses and protects your data, including Google user data, cookies and your privacy rights."),
+    "terms": ("Terms of Service", "The terms for using Forge Clip, the AI clipping tool for streams and videos: accounts, availability and liability."),
+    "acceptable-use": ("Acceptable Use Policy", "What you may and may not do with Forge Clip, the AI stream clipping tool."),
+    "data-deletion": ("Data deletion", "How to remove your connected accounts and delete your Forge Clip data."),
 }
 
 
@@ -493,9 +493,9 @@ def legal_page(request: Request):
     contact = config.CONTACT_EMAIL
     who = (f'<a href="mailto:{_h.escape(contact)}">{_h.escape(contact)}</a>' if contact
            else "the contact details on our website")
-    name = _h.escape(config.LEGAL_NAME or "PeakCut")
+    name = _h.escape(config.LEGAL_NAME or "Forge Clip")
     law = (f"the laws of {_h.escape(config.LEGAL_COUNTRY)}" if config.LEGAL_COUNTRY
-           else "the laws of the country where PeakCut's operator is established")
+           else "the laws of the country where Forge Clip's operator is established")
     out = (_LEGAL_HTML or (WEB / "legal.html").read_text(encoding="utf-8"))
     for k, v in {"{{CONTACT}}": who, "{{PAGE}}": page, "{{PAGE_PATH}}": page, "{{SITE}}": _h.escape(config.PUBLIC_URL),
                  "{{NAME}}": name, "{{LAW}}": law, "{{TITLE}}": title, "{{DESC}}": desc, "{{EXPIRY}}": ""}.items():
@@ -533,11 +533,11 @@ def _nothing_running() -> bool:
         return True
 
 
-# ---------------------------------------------------------------- PeakCut as an app: an icon to open it, and closing it
+# ---------------------------------------------------------------- Forge Clip as an app: an icon to open it, and closing it
 def _own_computer(request: Request):
     _admin(request)
     if config.ACCOUNTS or not _on_this_computer(request) or Path("/.dockerenv").exists():
-        raise HTTPException(409, "This only works on the computer PeakCut runs on.")
+        raise HTTPException(409, "This only works on the computer Forge Clip runs on.")
 
 
 @app.post("/api/app/shortcut")
@@ -1381,7 +1381,7 @@ def clips_zip(ids: str = ""):
     except ValueError as e:
         raise HTTPException(400, str(e))
     from starlette.background import BackgroundTask
-    return FileResponse(f, filename=f"peakcut-clips-{len(pairs)}.zip", media_type="application/zip",
+    return FileResponse(f, filename=f"forge-clip-clips-{len(pairs)}.zip", media_type="application/zip",
                         headers={"Cache-Control": "private, no-store"}, background=BackgroundTask(lambda: f.unlink(missing_ok=True)))
 
 
@@ -1452,7 +1452,7 @@ def email_preview(request: Request, kind: str = "verify"):
     from . import mailer
     _admin(request)
     if kind == "reset":
-        page = mailer.preview("Reset your password", "Someone asked to reset the password for this PeakCut account. If that was you, choose a new one below.",
+        page = mailer.preview("Reset your password", "Someone asked to reset the password for this Forge Clip account. If that was you, choose a new one below.",
                               "Choose a new password", config.PUBLIC_URL + "/reset?t=example",
                               "The link works for one hour. If you didn't ask for this, ignore this email and your password stays the same.")
     else:
@@ -1467,9 +1467,9 @@ def test_email(request: Request):
     me_ = _admin(request)
     if not mailer.ready():
         raise HTTPException(400, "No email service is set up yet. Add the PEAKCUT_SMTP settings to .env first.")
-    mailer.send(me_.email, "PeakCut test email", "Your emails are working",
-                "This is a test from your PeakCut server. Account emails like this one will now reach people.",
-                "Open PeakCut", config.PUBLIC_URL + "/app", "You can ignore this message.")
+    mailer.send(me_.email, "Forge Clip test email", "Your emails are working",
+                "This is a test from your Forge Clip server. Account emails like this one will now reach people.",
+                "Open Forge Clip", config.PUBLIC_URL + "/app", "You can ignore this message.")
     return {"sent_to": me_.email}
 
 
@@ -2245,7 +2245,7 @@ def ai_test(request: Request):
 def _speech_lang(lang: str) -> str:
     from . import fetch_model
     if not fetch_model.known(lang):
-        raise HTTPException(400, "PeakCut has no speech model for that language.")
+        raise HTTPException(400, "Forge Clip has no speech model for that language.")
     return lang
 
 
@@ -2284,7 +2284,7 @@ def speech_remove(request: Request, lang: str):
 @app.post("/webhooks/meta/deauthorize")
 @app.post("/webhooks/meta/data-deletion")
 async def meta_removal(request: Request):
-    """Meta calls this when someone removes PeakCut in Facebook, or asks for their data to be deleted: their
+    """Meta calls this when someone removes Forge Clip in Facebook, or asks for their data to be deleted: their
     connected Instagram accounts are removed here, and a page tells them it was done."""
     form = await request.form()
     try:
@@ -2368,7 +2368,7 @@ def connect_callback(platform: str, code: str = "", state: str = "", error: str 
             # a setting of the server's own app (the platform's API is switched off for it), not something the user can fix
             print(f"{name} connect refused, its API is off for this app: {raw[:300]}", flush=True)
             return _back(connect_error=f"{name} posting isn't switched on for this server's {name} app yet. "
-                                       "Whoever runs PeakCut needs to turn its API on in the platform's developer console.")
+                                       "Whoever runs Forge Clip needs to turn its API on in the platform's developer console.")
         return _back(connect_error=f"{name} was not connected: {safe.friendly(e, 420)}")
     return _back(connected=platform, name=acc["name"])
 
@@ -2388,9 +2388,9 @@ def public_clip(token: str):
     return FileResponse(f, media_type="video/mp4", headers={"Cache-Control": "private, no-store"})
 
 
-# ---------------------------------------------------------------- where PeakCut keeps everything (Settings, Storage)
+# ---------------------------------------------------------------- where Forge Clip keeps everything (Settings, Storage)
 def _on_this_computer(request: Request) -> bool:
-    """Is the person sitting at the computer PeakCut runs on? Only then can a folder window be opened for them."""
+    """Is the person sitting at the computer Forge Clip runs on? Only then can a folder window be opened for them."""
     host = request.client.host if request.client else ""
     return host in ("127.0.0.1", "::1", "localhost") and not config.env("PEAKCUT_TRUST_PROXY")
 
@@ -2407,7 +2407,7 @@ def storage_open(request: Request):
     from . import storage
     _admin(request)
     if not _on_this_computer(request):
-        raise HTTPException(400, "The folder can only be opened on the computer PeakCut runs on.")
+        raise HTTPException(400, "The folder can only be opened on the computer Forge Clip runs on.")
     try:
         storage.open_folder()
     except OSError as e:
@@ -2420,7 +2420,7 @@ def storage_pick(request: Request):
     from . import storage
     _admin(request)
     if not _on_this_computer(request):
-        raise HTTPException(400, "Type the folder's path instead: a folder window can only be shown on the computer PeakCut runs on.")
+        raise HTTPException(400, "Type the folder's path instead: a folder window can only be shown on the computer Forge Clip runs on.")
     return {"path": storage.pick_folder()}
 
 
@@ -2507,7 +2507,7 @@ def test_alert():
         auth_problem = str(e)
     if auth_problem:
         raise HTTPException(429, auth_problem)
-    problems = alerts.send("PeakCut: test message. Alerts are working.")
+    problems = alerts.send("Forge Clip: test message. Alerts are working.")
     if problems:
         raise HTTPException(400, "; ".join(problems))
     return {"ok": True}
@@ -2571,7 +2571,7 @@ def admin_delete_user(request: Request, uid: str, body: dict = Body(...)):
 
 
 def _wait_for_port(seconds: int = 40):
-    """After an update the old PeakCut is still closing: wait until its address is free."""
+    """After an update the old Forge Clip is still closing: wait until its address is free."""
     import socket
     until = time.time() + seconds
     while time.time() < until:
@@ -2590,11 +2590,11 @@ def _wait_for_port(seconds: int = 40):
 def main():
     if os.environ.pop("PEAKCUT_RESTARTING", ""):
         _wait_for_port()
-    print(f"\n  PeakCut is running:  {config.PUBLIC_URL}\n")
+    print(f"\n  Forge Clip is running:  {config.PUBLIC_URL}\n")
     if not config.ACCOUNTS and (config.HTTPS or config.HOST not in ("127.0.0.1", "localhost", "::1")):
-        print("  Sign-in is off, so anyone who can reach this address can use PeakCut and its AI key.\n"
+        print("  Sign-in is off, so anyone who can reach this address can use Forge Clip and its AI key.\n"
               "  On a server other people can reach, set PEAKCUT_ACCOUNTS=1 in .env.\n", flush=True)
-    # https served by PeakCut itself (PEAKCUT_SSL_CERT and PEAKCUT_SSL_KEY): Meta only accepts https sign-in return
+    # https served by Forge Clip itself (PEAKCUT_SSL_CERT and PEAKCUT_SSL_KEY): Meta only accepts https sign-in return
     # addresses, so a copy without a web server in front needs it to connect Instagram. Servers usually get https
     # from the web server in front instead.
     tls = {"ssl_certfile": config.SSL_CERT, "ssl_keyfile": config.SSL_KEY} if config.SSL_CERT and config.SSL_KEY else {}

@@ -359,7 +359,16 @@ def sample_v() -> int:
     return int(f.stat().st_mtime) if f.is_file() else 0
 
 
+_sample_lock = threading.Lock()
+
+
 def sample() -> tuple:
+    """The preview video and picture, made once even when the page asks for both pictures at the same time."""
+    with _sample_lock:      # a first visit asks for the picture and the blurred picture together
+        return _make_sample()
+
+
+def _make_sample() -> tuple:
     """(video, picture) the style previews play: ten silent seconds of the video the account picked for it, else its
     newest video, so people see their styles on their own footage; or moving colours when they have none yet.
     Made once and kept; a blurred picture of it is kept too (style-sample-blur.jpg), for the fill behind the video."""

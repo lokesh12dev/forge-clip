@@ -36,7 +36,7 @@ def client(u):
 
 boss, free, payer, tester, refunded, gifted = (person("boss@example.com", True), person("free@example.com"), person("payer@example.com"),
                                                person("tester@example.com"), person("refunded@example.com"), person("gifted@example.com"))
-# (the names are only labels here: there is no money in PeakCut, so nobody is put first)
+# (the names are only labels here: there is no money in Forge Clip, so nobody is put first)
 
 t0 = time.time() - 1000
 order = [(payer, "bug", "Paid: my oldest message"), (free, "idea", "Free: an idea"), (tester, "other", "Test money"),

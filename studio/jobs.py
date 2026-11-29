@@ -200,7 +200,7 @@ def _put_in_place(tmp: Path, target: Path):
     """Move the freshly written job.json over the old one.
 
     Windows refuses this ("Access is denied") for a moment whenever anything else has the old file open: a virus
-    scanner, the search indexer, or another part of PeakCut reading it. A download saves many times a second, so it
+    scanner, the search indexer, or another part of Forge Clip reading it. A download saves many times a second, so it
     happens, and it used to stop the whole video. So it is tried again a few times, and if the file is still busy
     it is written in place; as a last resort this save is skipped, because the next one carries the same news."""
     for i in range(8):
@@ -915,7 +915,7 @@ def _source_files(job) -> list:
 
 
 def tidies_sources() -> bool:
-    """May PeakCut tidy people's files by itself? Off unless PEAKCUT_TIDY=1: then whole videos are deleted once their
+    """May Forge Clip tidy people's files by itself? Off unless PEAKCUT_TIDY=1: then whole videos are deleted once their
     clips are made (each clip keeps its own stretch), clip stretches sharper than 1080p are made 1080p after a few
     days, and leftover stream pieces of finished recordings are deleted. Off, nothing is ever deleted or re-encoded."""
     return bool(getattr(config, "TIDY", False))
@@ -1067,7 +1067,7 @@ def _housekeeping_loop():
         try:
             got = housekeep()
             if got["bytes"]:
-                print(f"[PeakCut] housekeeping freed {got['bytes'] / 1e9:.1f} GB: {got['videos']} finished videos, "
+                print(f"[Forge Clip] housekeeping freed {got['bytes'] / 1e9:.1f} GB: {got['videos']} finished videos, "
                       f"{got['recordings']} old recordings", flush=True)
         except Exception:  # noqa: BLE001
             traceback.print_exc()
@@ -1500,7 +1500,8 @@ def _run_job(job):
         slim(job, audio)                 # only the clips are kept from here on (only with PEAKCUT_TIDY=1)
     except Exception:  # noqa: BLE001 - the video is done either way; housekeeping tries again later
         traceback.print_exc()
-    del audio
+    # The audio is let go with this function's locals. It is not deleted here: a clip that took too long was given up
+    # on above, and its thread may still be reading the audio while it finishes.
 
 
 def _worker(quick_only=False):

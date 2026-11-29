@@ -321,7 +321,7 @@ def _provider_trouble(e):
         from . import alerts
         why = ai.explain(e) or text[:200]
         alerts.admins("ai-provider", "The AI stopped working: no clips can be picked",
-                      f"{ai.label() or 'The AI service'} is refusing PeakCut's calls. {why} Recordings and uploads keep "
+                      f"{ai.label() or 'The AI service'} is refusing Forge Clip's calls. {why} Recordings and uploads keep "
                       "running, but no clips are picked or captioned by the AI until this is fixed (the AI page).",
                       )
     except Exception:  # noqa: BLE001 - telling the admins must never break the job
@@ -373,11 +373,11 @@ def _snap(clip, lines, words, min_len, max_len, duration):
     return round(max(0.0, s - 0.15), 2), round(min(duration, e + tail), 2)
 
 
-NEED_KEY = "Add your AI key first (the AI page, at the bottom of the sidebar). PeakCut needs it to find the moments."
+NEED_KEY = "Add your AI key first (the AI page, at the bottom of the sidebar). Forge Clip needs it to find the moments."
 
 
 class NoAI(RuntimeError):
-    """The AI can't be used, so no moments can be picked. PeakCut does not guess them from the sound."""
+    """The AI can't be used, so no moments can be picked. Forge Clip does not guess them from the sound."""
 
 
 def require_ai():

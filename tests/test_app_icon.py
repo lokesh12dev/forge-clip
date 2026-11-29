@@ -25,10 +25,10 @@ check("the icon opens the same data folder", ("--data" in shortcut._arguments(87
 check("the icon picture is there", shortcut.ICON.is_file(), True)
 H = {"Origin": "http://127.0.0.1:8765"}
 away = TestClient(server.app, base_url="http://127.0.0.1:8765", client=("203.0.113.9", 5000))
-check("another computer can't make icons or close PeakCut",
+check("another computer can't make icons or close Forge Clip",
       [away.post(p, headers=H).status_code in (403, 409) for p in ("/api/app/shortcut", "/api/app/quit")], [True, True])
 here = TestClient(server.app, base_url="http://127.0.0.1:8765", client=("127.0.0.1", 5000))
-check("a website can't close PeakCut", here.post("/api/app/quit", headers={"Origin": "https://evil.example"}).status_code, 403)
+check("a website can't close Forge Clip", here.post("/api/app/quit", headers={"Origin": "https://evil.example"}).status_code, 403)
 
 updates.RUNNING = "a" * 40
 updates.note_version(used_before=False)

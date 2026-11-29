@@ -1,6 +1,6 @@
-"""Open PeakCut like an app: start it if it isn't running, then show it in its own window.
+"""Open Forge Clip like an app: start it if it isn't running, then show it in its own window.
 
-This is what the PeakCut shortcut runs (Settings, App). `python -m studio.launch` does the same by hand."""
+This is what the Forge Clip shortcut runs (Settings, App). `python -m studio.launch` does the same by hand."""
 import os
 import shutil
 import subprocess
@@ -63,7 +63,7 @@ def _window(url: str):
 def _say(text: str):
     if os.name == "nt":
         import ctypes
-        ctypes.windll.user32.MessageBoxW(0, text, "PeakCut", 0x10)
+        ctypes.windll.user32.MessageBoxW(0, text, "Forge Clip", 0x10)
     else:
         print(text)
 
@@ -76,7 +76,7 @@ def main(argv=None):
         until = time.time() + 120
         while not _running(port):
             if time.time() > until:
-                return _say(f"PeakCut didn't start. What went wrong is written in:\n{config.DATA_DIR / 'peakcut.log'}")
+                return _say(f"Forge Clip didn't start. What went wrong is written in:\n{config.DATA_DIR / 'peakcut.log'}")
             time.sleep(1)
     _window(_address(port) + "/app")
 
