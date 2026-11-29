@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Forge Clip — Turn videos and live streams into clips</title>
+  <meta name="description" content="Forge Clip finds the best moments in long videos and live streams, adds captions, and makes vertical clips. Free, open source and self-hosted.">
+  <link rel="canonical" href="https://lokesh12dev.github.io/forge-clip/">
+  <meta name="theme-color" content="#211711">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Forge Clip — Long videos in. Ready-to-post clips out.">
+  <meta property="og:description" content="A free, open-source video clip maker you run on your own computer or server, with your own AI key.">
+  <meta property="og:image" content="https://lokesh12dev.github.io/forge-clip/img/forge-clip-banner.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/svg+xml" href="img/forge-clip-icon.svg">
+  <style>
+    :root{color-scheme:light;--ink:#241811;--muted:#67584f;--orange:#ed741e;--paper:#fffaf5;--line:#eaded3;--white:#fff}
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth}
+    body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+    a{color:inherit}
+    .wrap{width:min(1120px,calc(100% - 40px));margin:auto}
+    header{padding:24px 0}
+    .nav{display:flex;align-items:center;justify-content:space-between;gap:20px}
+    .brand img{display:block;width:184px;height:40px}
+    .nav-links{display:flex;gap:24px;align-items:center;font-size:14px}
+    .nav-links a{text-decoration:none}
+    .nav-links a:hover{color:var(--orange)}
+    .hero{display:grid;grid-template-columns:1fr .8fr;gap:56px;align-items:center;padding:54px 0 80px}
+    .eyebrow{color:#a95017;font-size:13px;font-weight:800;letter-spacing:.12em;text-transform:uppercase}
+    h1{max-width:650px;margin:14px 0 18px;font-size:clamp(42px,6.2vw,72px);line-height:1.02;letter-spacing:-.055em}
+    .lead{max-width:610px;margin:0;color:var(--muted);font-size:19px}
+    .actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
+    .button{display:inline-flex;min-height:48px;align-items:center;justify-content:center;padding:0 20px;border:1px solid var(--ink);border-radius:8px;text-decoration:none;font-weight:700}
+    .button:hover{color:var(--orange);border-color:var(--orange)}
+    .button.primary{background:var(--orange);border-color:var(--orange);color:#211711}
+    .button.primary:hover{background:#d85f12;border-color:#d85f12;color:#211711}
+    .demo{max-width:400px;width:100%;justify-self:end;border:1px solid var(--line);border-radius:16px;background:#fff;padding:10px}
+    .demo img{display:block;width:100%;height:auto;border-radius:10px}
+    .demo p{margin:8px 4px 0;color:var(--muted);font-size:13px;text-align:center}
+    .facts{display:grid;grid-template-columns:repeat(3,1fr);gap:0;border-block:1px solid var(--line);padding:26px 0}
+    .fact{padding:0 22px;border-right:1px solid var(--line)}
+    .fact:first-child{padding-left:0}
+    .fact:last-child{padding-right:0;border:0}
+    .fact strong{display:block;font-size:17px}
+    .fact span{color:var(--muted);font-size:14px}
+    section{padding:76px 0}
+    h2{margin:0;font-size:clamp(30px,4vw,44px);line-height:1.12;letter-spacing:-.04em}
+    .section-lead{max-width:650px;margin:12px 0 0;color:var(--muted)}
+    .features{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:32px}
+    .feature{padding:22px;border:1px solid var(--line);border-radius:10px;background:var(--white)}
+    .feature h3{margin:0 0 7px;font-size:18px}
+    .feature p{margin:0;color:var(--muted);font-size:14px}
+    .quick{background:#241811;color:#fffaf5}
+    .quick p{color:#d8c7b9}
+    .quick-grid{display:grid;grid-template-columns:1fr 1fr;gap:42px;align-items:start}
+    pre{overflow:auto;padding:20px;border:1px solid #533d2e;border-radius:10px;background:#17100c;color:#fff2e6;font:14px/1.8 ui-monospace,SFMono-Regular,Menlo,monospace}
+    .note{font-size:14px}
+    .quick .button{margin-top:16px;color:#fffaf5;border-color:#8a7160}
+    footer{padding:28px 0;color:var(--muted);font-size:13px}
+    footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:14px}
+    footer a{color:var(--ink)}
+    @media(max-width:760px){.nav-links{gap:14px}.hero{grid-template-columns:1fr;gap:32px;padding:32px 0 50px}.demo{justify-self:start;max-width:330px}.facts{grid-template-columns:1fr;gap:16px}.fact,.fact:first-child,.fact:last-child{padding:0;border:0}.features,.quick-grid{grid-template-columns:1fr}section{padding:56px 0}}
+    @media(max-width:440px){.wrap{width:min(100% - 28px,1120px)}header{padding:18px 0}.nav-links a:first-child{display:none}.brand img{width:150px}.lead{font-size:17px}.button{width:100%}}
+  </style>
+</head>
+<body>
+  <header><div class="wrap nav">
+    <a class="brand" href="./" aria-label="Forge Clip home"><img src="img/forge-clip-logo.svg" alt="Forge Clip"></a>
+    <nav class="nav-links" aria-label="Main navigation"><a href="#features">What it does</a><a href="#quick-start">Quick start</a><a href="https://github.com/lokesh12dev/forge-clip">GitHub</a></nav>
+  </div></header>
+  <main>
+    <div class="wrap hero">
+      <div>
+        <div class="eyebrow">Free · Open source · Self-hosted</div>
+        <h1>Long videos in.<br>Ready-to-post clips out.</h1>
+        <p class="lead">Forge Clip finds the moments people will want to watch, turns them into vertical videos, and adds captions and a hook. Run it on your computer or server. Your AI key stays yours.</p>
+        <div class="actions"><a class="button primary" href="#quick-start">Get started</a><a class="button" href="https://github.com/lokesh12dev/forge-clip">Explore the project</a></div>
+      </div>
+      <a class="demo" href="https://github.com/lokesh12dev/forge-clip/blob/main/web/brand/demo-hype.mp4" aria-label="Watch a Forge Clip demo"><img src="img/demo-hype.jpg" alt="A vertical clip with word-by-word captions"><p>Click to watch a sample clip</p></a>
+    </div>
+    <div class="wrap facts" aria-label="Product highlights">
+      <div class="fact"><strong>Your videos stay with you</strong><span>Run Forge Clip on your own machine or server.</span></div>
+      <div class="fact"><strong>Bring your own AI</strong><span>Choose a provider or run a model locally.</span></div>
+      <div class="fact"><strong>Make clips while live</strong><span>Capture streams and clip highlights as they happen.</span></div>
+    </div>
+    <section id="features"><div class="wrap">
+      <div class="eyebrow">From a link to a clip</div><h2>Everything in one studio.</h2>
+      <p class="section-lead">Add a video, upload a file, or record a stream. Forge Clip handles the edit and keeps your clips ready to download or post.</p>
+      <div class="features">
+        <article class="feature"><h3>Find the good parts</h3><p>Speech and an AI model help pick moments with a clear beginning and payoff. You can adjust every clip.</p></article>
+        <article class="feature"><h3>Fit short video</h3><p>Choose a 9:16 layout, captions, style and hook for Shorts, Reels and TikTok.</p></article>
+        <article class="feature"><h3>Keep creators organized</h3><p>Use separate workspaces for channels, settings, posting rules and activity.</p></article>
+        <article class="feature"><h3>Clip a live stream</h3><p>Record Twitch or Kick in a rolling buffer and make highlights before the stream ends.</p></article>
+        <article class="feature"><h3>Pick your AI service</h3><p>Use Gemini, OpenAI, Claude, Groq, OpenRouter, Ollama or another compatible service.</p></article>
+        <article class="feature"><h3>Post when ready</h3><p>Connect YouTube, Instagram or TikTok and queue or schedule finished clips.</p></article>
+      </div>
+    </div></section>
+    <section class="quick" id="quick-start"><div class="wrap quick-grid">
+      <div><div class="eyebrow">Run it on your computer</div><h2>Start in a few commands.</h2><p>Install Python 3.10 or newer and ffmpeg. Forge Clip downloads its speech model on first start. Add your AI key in Settings, AI.</p><p class="note">Windows: use <code>C:\forge-clip</code>. macOS or Linux: use <code>~/forge-clip</code>. The full guide includes Docker, server setup and sign-in.</p><a class="button" href="https://github.com/lokesh12dev/forge-clip/blob/main/README.md#quick-start">Read the full setup guide</a></div>
+      <pre><code>git clone https://github.com/lokesh12dev/forge-clip.git ~/forge-clip
+cd ~/forge-clip
+pip install -r requirements.txt
+python -m studio.server</code></pre>
+    </div></section>
+  </main>
+  <footer><div class="wrap"><span>Forge Clip · MIT licensed</span><span><a href="https://github.com/lokesh12dev/forge-clip">Source code</a> · <a href="https://github.com/lokesh12dev/forge-clip/blob/main/DEPLOY.md">Server deployment</a> · <a href="https://github.com/lokesh12dev/forge-clip/blob/main/TRADEMARKS.md">Trademark</a></span></div></footer>
+</body>
+</html>

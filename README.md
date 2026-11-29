@@ -1,11 +1,32 @@
+<p align="center"><img src="docs/img/forge-clip-banner.png" alt="Forge Clip — long videos in, ready-to-post clips out" width="100%"></p>
+
 # Forge Clip
 
-Turn long videos and live streams into captioned vertical clips, ready to post. Free and open source: run it on
-your own computer or server, with your own AI key.
+<p align="center"><strong>Turn long videos and live streams into captioned vertical clips.</strong><br>
+Free and open source. Run it on your own computer or server, with your own AI key.</p>
 
-Paste a YouTube, Twitch or Kick link (or upload a file) and Forge Clip finds the moments worth clipping, cuts them to
-9:16, adds word-by-word captions and a hook, and can post them to your connected accounts. It can also record a
-creator's live stream and clip the highlights while the stream is still running.
+<p align="center">
+  <a href="https://lokesh12dev.github.io/forge-clip/"><strong>Live website</strong></a> ·
+  <a href="#quick-start"><strong>Quick start</strong></a> ·
+  <a href="DEPLOY.md"><strong>Deploy on your server</strong></a>
+</p>
+
+<p align="center">
+  <img alt="MIT license" src="https://img.shields.io/badge/license-MIT-orange">
+  <img alt="Python 3.10 or newer" src="https://img.shields.io/badge/python-3.10%2B-blue">
+  <img alt="Self-hosted" src="https://img.shields.io/badge/run-self--hosted-2A1A12">
+</p>
+
+Paste a YouTube, Twitch or Kick link, upload a video, or record a live stream. Forge Clip finds moments worth sharing,
+cuts them to 9:16, adds word-by-word captions and a hook, and can post clips to your connected accounts.
+
+<p align="center">
+  <a href="web/brand/demo-hype.mp4"><img src="docs/img/demo-hype.jpg" alt="Forge Clip captioned clip demo" width="18%"></a>
+  <a href="web/brand/demo-clean.mp4"><img src="docs/img/demo-clean.jpg" alt="Forge Clip clean caption style demo" width="18%"></a>
+  <a href="web/brand/demo-bounce.mp4"><img src="docs/img/demo-bounce.jpg" alt="Forge Clip animated caption style demo" width="18%"></a>
+</p>
+
+<p align="center"><sub>Click a preview to watch the clip.</sub></p>
 
 ## What it does
 
@@ -34,7 +55,7 @@ installs it for you, it should ask you where to put it first ([AGENTS.md](AGENTS
 On Windows:
 
 ```bash
-git clone <this repository> C:\forge-clip
+git clone https://github.com/lokesh12dev/forge-clip.git C:\forge-clip
 ```
 
 ```bash
@@ -44,7 +65,7 @@ cd C:\forge-clip
 On a Mac or Linux:
 
 ```bash
-git clone <this repository> ~/forge-clip
+git clone https://github.com/lokesh12dev/forge-clip.git ~/forge-clip
 ```
 
 ```bash
