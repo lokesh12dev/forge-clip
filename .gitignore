@@ -32,3 +32,4 @@ venv/
 .pytest_cache/
 /.vercel/
 /vercel-dist/
+/node_modules/

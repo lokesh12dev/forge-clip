@@ -1,9 +1,18 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
-  "installCommand": "",
+  "installCommand": "npm ci",
   "buildCommand": "node deploy/build-vercel-site.mjs",
   "outputDirectory": "vercel-dist",
+  "cleanUrls": true,
+  "functions": {
+    "api/studio.mjs": { "maxDuration": 110 }
+  },
+  "rewrites": [
+    { "source": "/", "destination": "/api/studio" },
+    { "source": "/app", "destination": "/api/studio" },
+    { "source": "/app/:path*", "destination": "/api/studio" }
+  ],
   "headers": [
     {
       "source": "/(.*)",

@@ -4,17 +4,19 @@ Forge Clip runs as three containers on one Linux server: the app, PostgreSQL, an
 
 ## Vercel and the clipping studio
 
-The repository's Vercel build publishes the public site from `docs/`. Select **Other** as the framework preset
-and keep the root directory at `./`. The repository's `vercel.json` sets the build and output directory.
+The Vercel project opens Forge Clip at `/app` and serves the public overview at `/about`. The web app and FFmpeg
+run together inside a persistent Vercel Sandbox named `forge-clip-studio`. The launcher uses the project's
+`FORGECLIP_STUDIO_ACCESS` secret to check access before waking the sandbox. The launcher username is `studio`.
+Forge Clip itself uses its normal account sign-in. Uploads, playback, and downloads go directly to the sandbox.
 
-Run the full studio on the Docker host described below. The studio's FastAPI app is `studio.server:app`. It starts a
-queue in the same process, runs FFmpeg, and keeps uploads and clips on a persistent disk. Vercel Functions can scale
-down between requests and have temporary storage. A Vercel Daemon can run a separate queue consumer, but would require
-moving Forge Clip's queue and files to shared services first.
+For a new Sandbox, expose port 8765 and clone this repo into `$HOME/forgeclip-app`. Create the app's `.venv`
+with Python 3.11, install `requirements.txt`, and install FFmpeg with libass and the Noto fonts. Place Deno
+on `PATH` or under `$HOME/forgeclip-tools/node_modules/.bin`. Then start the server with
+`bash deploy/run-vercel-studio.sh https://YOUR-SANDBOX.vercel.run`. The Vercel launcher uses that same script on resume.
+Studio data lives in `$HOME/forgeclip-data`. Back it up separately before replacing the sandbox.
 
-After the studio is reachable over HTTPS, add `FORGECLIP_STUDIO_ORIGIN=https://studio.example.com` to the Vercel
-project's Production environment and redeploy. Use the origin only, without `/app`. Vercel adds an **Open Studio**
-link to the public site. Logins, uploads and clip downloads stay on the studio's origin.
+Hobby sessions run for up to 45 minutes. Open `/app` again when a session stops. Video jobs can resume from their
+saved state. Live recordings stop at the end of a session. Use the Docker setup below for continuous recording.
 
 ## What you need
 

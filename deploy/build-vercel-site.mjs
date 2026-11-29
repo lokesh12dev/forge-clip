@@ -1,9 +1,9 @@
-import { cp, mkdir, readFile, writeFile } from "node:fs/promises";
+import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 
 const source = new URL("../docs/", import.meta.url);
 const output = new URL("../vercel-dist/", import.meta.url);
 const configured = process.env.FORGECLIP_STUDIO_ORIGIN?.trim();
-let studioLink = "";
+let studioLink = '<a class="button primary" href="/app">Open Studio</a>';
 if (configured) {
   const origin = new URL(configured);
   const domain = /^[a-z0-9.-]+\.[a-z][a-z0-9-]*$/i.test(origin.hostname);
@@ -19,5 +19,6 @@ const html = await readFile(new URL("index.html", source), "utf8");
 const marker = "<!-- hosted-studio-link -->";
 if (!html.includes(marker)) throw new Error("The public site is missing its Studio link placeholder");
 await mkdir(output, { recursive: true });
+await rm(new URL("index.html", output), { force: true });
 await cp(new URL("img/", source), new URL("img/", output), { recursive: true });
-await writeFile(new URL("index.html", output), html.replace(marker, studioLink));
+await writeFile(new URL("about.html", output), html.replace(marker, studioLink));

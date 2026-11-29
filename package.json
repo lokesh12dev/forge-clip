@@ -1,0 +1,7 @@
+{
+  "name": "forge-clip-vercel",
+  "private": true,
+  "dependencies": {
+    "@vercel/sandbox": "5.0.0"
+  }
+}
