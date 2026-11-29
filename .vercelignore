@@ -1,0 +1,15 @@
+data/
+.venv/
+venv/
+node_modules/
+vercel-dist/
+.vercel/
+.git/
+.env
+.env.*
+!.env.example
+.ruff_cache/
+.pytest_cache/
+**/__pycache__/
+*.pyc
+tests/
